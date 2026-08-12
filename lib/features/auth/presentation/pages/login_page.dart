@@ -1,0 +1,273 @@
+import 'package:flutter/material.dart';
+
+import '../../../../app/app_routes.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../widgets/modern_auth_widgets.dart';
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  static const AuthRepository _repository = AuthRepository();
+
+  final TextEditingController emailController = TextEditingController(
+    text: 'agus@iseeyou.id',
+  );
+
+  final TextEditingController passwordController = TextEditingController(
+    text: 'password',
+  );
+
+  bool isPasswordHidden = true;
+  bool rememberMe = true;
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  void _handleLogin() {
+    final user = _repository.login(
+      email: emailController.text.trim(),
+      password: passwordController.text.trim(),
+    );
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid email or password.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ModernAuthScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AuthBrandHeader(),
+          const SizedBox(height: 34),
+
+          AuthCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AuthPageTitle(
+                  badgeText: 'Employee Attendance',
+                  title: 'Welcome back',
+                  subtitle:
+                      'Sign in to manage your attendance, leave, and work schedule with SynTime.',
+                ),
+                const SizedBox(height: 28),
+
+                AuthTextField(
+                  label: 'Email Address',
+                  hintText: 'Enter your email',
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  icon: Icons.email_outlined,
+                ),
+                const SizedBox(height: 16),
+
+                AuthTextField(
+                  label: 'Password',
+                  hintText: 'Enter your password',
+                  controller: passwordController,
+                  icon: Icons.lock_outline_rounded,
+                  obscureText: isPasswordHidden,
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        isPasswordHidden = !isPasswordHidden;
+                      });
+                    },
+                    icon: Icon(
+                      isPasswordHidden
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        value: rememberMe,
+                        activeColor: AppColors.primary,
+                        side: const BorderSide(
+                          color: AppColors.border,
+                          width: 1.4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        onChanged: (value) {
+                          setState(() {
+                            rememberMe = value ?? false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Remember me',
+                        style: TextStyle(
+                          color: AppColors.textSoft,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.forgotPassword,
+                        );
+                      },
+                      child: const Text(
+                        'Forgot?',
+                        style: TextStyle(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                PrimaryGradientButton(
+                  text: 'Sign In',
+                  icon: Icons.login_rounded,
+                  onPressed: _handleLogin,
+                ),
+
+                const SizedBox(height: 24),
+                const AuthDivider(),
+                const SizedBox(height: 18),
+
+                SocialAuthButton(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Google Sign In will be connected later.',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+          const _TermsAndPrivacyText(),
+          const SizedBox(height: 10),
+          const _SignUpPrompt(),
+        ],
+      ),
+    );
+  }
+}
+
+class _TermsAndPrivacyText extends StatelessWidget {
+  const _TermsAndPrivacyText();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text.rich(
+        TextSpan(
+          text: 'By signing in, you agree to our ',
+          style: TextStyle(
+            color: AppColors.textSoft,
+            fontSize: 12,
+            height: 1.5,
+            fontWeight: FontWeight.w600,
+          ),
+          children: [
+            TextSpan(
+              text: 'Terms',
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            TextSpan(text: ' & '),
+            TextSpan(
+              text: 'Privacy Policy',
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            TextSpan(text: '.'),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
+class _SignUpPrompt extends StatelessWidget {
+  const _SignUpPrompt();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Text(
+            "Don't have an account?",
+            style: TextStyle(
+              color: AppColors.textSoft,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pushNamed(AppRoutes.signUp);
+            },
+            child: const Text(
+              'Sign Up',
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
