@@ -16,15 +16,16 @@ class _LoginPageState extends State<LoginPage> {
   static const AuthRepository _repository = AuthRepository();
 
   final TextEditingController emailController = TextEditingController(
-    text: 'agus@iseeyou.id',
+    text: 'employee@syntime.local',
   );
 
   final TextEditingController passwordController = TextEditingController(
-    text: 'password',
+    text: 'Employee123!',
   );
 
   bool isPasswordHidden = true;
   bool rememberMe = true;
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -33,25 +34,69 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    final user = _repository.login(
-      email: emailController.text.trim(),
-      password: passwordController.text.trim(),
-    );
+  Future<void> _handleLogin() async {
+    if (isLoading) return;
 
-    if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invalid email or password.'),
-          behavior: SnackBarBehavior.floating,
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final user =
+      await _repository.login(
+        email:
+        emailController.text.trim(),
+
+        password:
+        passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      debugPrint(
+        'Login success: ${user.email}',
+      );
+
+      debugPrint(
+        'Employee: ${user.fullName}',
+      );
+
+      debugPrint(
+        'Employee ID: ${user.employeeId}',
+      );
+
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(
+        AppRoutes.main,
+            (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      var message =
+      error.toString();
+
+      message =
+          message.replaceFirst(
+            'Exception: ',
+            '',
+          );
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior:
+          SnackBarBehavior.floating,
         ),
       );
-      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
-
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
   }
 
   @override

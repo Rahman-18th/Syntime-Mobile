@@ -18,28 +18,63 @@ class ClockPage extends StatefulWidget {
 }
 
 class _ClockPageState extends State<ClockPage> {
-  static const ClockRepository _repository = ClockRepository();
+  final ClockRepository _repository =
+      const ClockRepository();
 
-  final ImagePicker _imagePicker = ImagePicker();
+  final ImagePicker _imagePicker =
+      ImagePicker();
+
+  ClockStatusModel? _status;
 
   Position? currentPosition;
   Uint8List? selfieBytes;
 
   bool isLoadingLocation = false;
-  bool hasCheckedIn = false;
-  bool hasCheckedOut = false;
-
-  DateTime? checkInAt;
-  DateTime? checkOutAt;
-  String? checkInTime;
-  String? checkOutTime;
+  bool isLoadingStatus = true;
+  bool isSubmitting = false;
 
   String? locationError;
+  String? statusError;
 
   @override
   void initState() {
     super.initState();
-    _loadCurrentLocation();
+
+    _loadClockData();
+  }
+
+  Future<void> _loadClockData() async {
+    setState(() {
+      isLoadingStatus = true;
+      statusError = null;
+    });
+
+    try {
+      final status =
+          await _repository.getClockStatus();
+
+      if (!mounted) return;
+
+      setState(() {
+        _status = status;
+        isLoadingStatus = false;
+      });
+
+      await _loadCurrentLocation();
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        statusError = error
+            .toString()
+            .replaceFirst(
+              'Exception: ',
+              '',
+            );
+
+        isLoadingStatus = false;
+      });
+    }
   }
 
   Future<void> _loadCurrentLocation() async {
@@ -49,7 +84,9 @@ class _ClockPageState extends State<ClockPage> {
     });
 
     try {
-      final position = await _repository.getCurrentPosition();
+      final position =
+          await _repository
+              .getCurrentPosition();
 
       if (!mounted) return;
 
@@ -61,22 +98,31 @@ class _ClockPageState extends State<ClockPage> {
       if (!mounted) return;
 
       setState(() {
-        locationError = error.toString().replaceAll('Exception: ', '');
+        locationError = error
+            .toString()
+            .replaceAll(
+              'Exception: ',
+              '',
+            );
+
         isLoadingLocation = false;
       });
     }
   }
 
   Future<void> _takeSelfie() async {
-    final image = await _imagePicker.pickImage(
+    final image =
+        await _imagePicker.pickImage(
       source: ImageSource.camera,
       imageQuality: 80,
-      preferredCameraDevice: CameraDevice.front,
+      preferredCameraDevice:
+          CameraDevice.front,
     );
 
     if (image == null) return;
 
-    final bytes = await image.readAsBytes();
+    final bytes =
+        await image.readAsBytes();
 
     if (!mounted) return;
 
@@ -85,111 +131,148 @@ class _ClockPageState extends State<ClockPage> {
     });
   }
 
-  void _submitClock({
+  Future<void> _submitClock({
     required ClockStatusModel status,
     required bool isInsideRadius,
-  }) {
-    if (hasCheckedOut) {
-      _showMessage('Attendance already completed.');
+  }) async {
+    if (isSubmitting) return;
+
+    if (status.hasCheckedOut) {
+      _showMessage(
+        'Attendance already completed.',
+      );
       return;
     }
 
-    if (currentPosition == null) {
-      _showMessage('Please enable and verify your location first.');
+    final position =
+        currentPosition;
+
+    if (position == null) {
+      _showMessage(
+        'Please enable and verify your location first.',
+      );
       return;
     }
 
     if (!isInsideRadius) {
-      _showMessage('You are outside the allowed office radius.');
+      _showMessage(
+        'You are outside the allowed office radius.',
+      );
       return;
     }
 
     if (selfieBytes == null) {
-      _showMessage('Please take a selfie before submitting attendance.');
+      _showMessage(
+        'Please take a selfie before submitting attendance.',
+      );
       return;
     }
 
-    final now = DateTime.now();
-    final isClockInAction = !hasCheckedIn;
-
     setState(() {
-      if (isClockInAction) {
-        hasCheckedIn = true;
-        checkInAt = now;
-        checkInTime = _formatClockTime(now);
-
-        // Selfie dikosongkan lagi agar Clock Out wajib selfie ulang.
-        selfieBytes = null;
-      } else {
-        hasCheckedOut = true;
-        checkOutAt = now;
-        checkOutTime = _formatClockTime(now);
-
-        selfieBytes = null;
-      }
+      isSubmitting = true;
     });
 
-    _showMessage(
-      isClockInAction
-          ? 'Clock in submitted successfully.'
-          : 'Clock out submitted successfully.',
-    );
+    try {
+      if (!status.hasCheckedIn) {
+        await _repository.clockIn(
+          latitude:
+              position.latitude,
+          longitude:
+              position.longitude,
+        );
+
+        if (!mounted) return;
+
+        _showMessage(
+          'Clock in successful.',
+        );
+      } else {
+        await _repository.clockOut(
+          latitude:
+              position.latitude,
+          longitude:
+              position.longitude,
+        );
+
+        if (!mounted) return;
+
+        _showMessage(
+          'Clock out successful.',
+        );
+      }
+
+      setState(() {
+        selfieBytes = null;
+      });
+
+      await _loadClockData();
+    } catch (error) {
+      if (!mounted) return;
+
+      final message =
+          error
+              .toString()
+              .replaceFirst(
+                'Exception: ',
+                '',
+              );
+
+      _showMessage(message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showMessage(
+    String message,
+  ) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
       SnackBar(
         content: Text(message),
-        behavior: SnackBarBehavior.floating,
+        behavior:
+            SnackBarBehavior.floating,
       ),
     );
   }
 
-  double _distanceFromOffice(ClockStatusModel status) {
-    final position = currentPosition;
+  double _distanceFromOffice(
+    ClockStatusModel status,
+  ) {
+    final position =
+        currentPosition;
 
     if (position == null) {
       return 0;
     }
 
-    return _repository.calculateDistanceMeters(
-      startLatitude: position.latitude,
-      startLongitude: position.longitude,
-      endLatitude: status.officeLatitude,
-      endLongitude: status.officeLongitude,
+    return _repository
+        .calculateDistanceMeters(
+      startLatitude:
+          position.latitude,
+      startLongitude:
+          position.longitude,
+      endLatitude:
+          status.officeLatitude,
+      endLongitude:
+          status.officeLongitude,
     );
   }
 
-  String _formatClockTime(DateTime dateTime) {
-    final hour = dateTime.hour.toString().padLeft(2, '0');
-    final minute = dateTime.minute.toString().padLeft(2, '0');
-
-    return '$hour:$minute';
-  }
-
-  String _totalHoursText(ClockStatusModel status) {
-    if (checkInAt == null) {
-      return status.totalHours;
-    }
-
-    final endTime = checkOutAt ?? DateTime.now();
-    final duration = endTime.difference(checkInAt!);
-
-    if (duration.isNegative) {
-      return status.totalHours;
-    }
-
-    final hours = duration.inHours.toString().padLeft(2, '0');
-    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-
-    return '${hours}h ${minutes}m';
-  }
-
   String _attendanceRequirementText({
+    required ClockStatusModel status,
     required bool isInsideRadius,
     required bool canSubmitAttendance,
   }) {
-    if (canSubmitAttendance || hasCheckedOut) {
+    if (status.hasCheckedOut) {
+      return '';
+    }
+
+    if (canSubmitAttendance) {
       return '';
     }
 
@@ -202,7 +285,8 @@ class _ClockPageState extends State<ClockPage> {
     }
 
     if (selfieBytes == null) {
-      return 'Take a selfie to enable ${!hasCheckedIn ? 'Clock In' : 'Clock Out'}.';
+      return 'Take a selfie to enable '
+          '${!status.hasCheckedIn ? 'Clock In' : 'Clock Out'}.';
     }
 
     return '';
@@ -210,120 +294,255 @@ class _ClockPageState extends State<ClockPage> {
 
   @override
   Widget build(BuildContext context) {
-    final status = _repository.getClockStatus();
+    if (isLoadingStatus) {
+      return const Center(
+        child:
+            CircularProgressIndicator(),
+      );
+    }
 
-    final officePoint = LatLng(
+    if (statusError != null) {
+      return Center(
+        child: Padding(
+          padding:
+              const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize:
+                MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons
+                    .error_outline_rounded,
+                size: 48,
+                color:
+                    AppColors.danger,
+              ),
+              const SizedBox(
+                height: 12,
+              ),
+              Text(
+                statusError!,
+                textAlign:
+                    TextAlign.center,
+              ),
+              const SizedBox(
+                height: 16,
+              ),
+              FilledButton(
+                onPressed:
+                    _loadClockData,
+                child:
+                    const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final status = _status!;
+
+    final officePoint =
+        LatLng(
       status.officeLatitude,
       status.officeLongitude,
     );
 
-    final userPoint = currentPosition == null
-        ? null
-        : LatLng(
-            currentPosition!.latitude,
-            currentPosition!.longitude,
-          );
+    final userPoint =
+        currentPosition == null
+            ? null
+            : LatLng(
+                currentPosition!
+                    .latitude,
+                currentPosition!
+                    .longitude,
+              );
 
-    final distanceMeters = _distanceFromOffice(status);
-    final isInsideRadius = currentPosition != null &&
-        _repository.isInsideOfficeRadius(
-          distanceMeters: distanceMeters,
-          allowedRadiusMeters: status.allowedRadiusMeters,
-        );
+    final distanceMeters =
+        _distanceFromOffice(status);
 
-    final clockButtonText = !hasCheckedIn ? 'Clock In' : 'Clock Out';
-    final attendanceStatus = hasCheckedOut
-        ? 'Completed'
-        : hasCheckedIn
-            ? 'Ready to Clock Out'
-            : status.attendanceStatus;
-
-    final canSubmitAttendance = !hasCheckedOut &&
+    final isInsideRadius =
         currentPosition != null &&
-        isInsideRadius &&
-        selfieBytes != null;
+            _repository
+                .isInsideOfficeRadius(
+              distanceMeters:
+                  distanceMeters,
+              allowedRadiusMeters:
+                  status
+                      .allowedRadiusMeters,
+            );
 
-    final requirementText = _attendanceRequirementText(
-      isInsideRadius: isInsideRadius,
-      canSubmitAttendance: canSubmitAttendance,
+    final canSubmitAttendance =
+        !status.hasCheckedOut &&
+            currentPosition != null &&
+            isInsideRadius &&
+            selfieBytes != null &&
+            !isSubmitting;
+
+    final requirementText =
+        _attendanceRequirementText(
+      status: status,
+      isInsideRadius:
+          isInsideRadius,
+      canSubmitAttendance:
+          canSubmitAttendance,
     );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 120),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageTitle(),
-          const SizedBox(height: 22),
+    final buttonText =
+        status.hasCheckedOut
+            ? 'Attendance Completed'
+            : !status.hasCheckedIn
+                ? 'Clock In'
+                : 'Clock Out';
 
-          _ClockStatusCard(
-            status: status,
-            attendanceStatus: attendanceStatus,
-            hasCheckedIn: hasCheckedIn,
-            hasCheckedOut: hasCheckedOut,
-            checkInTime: checkInTime,
-            checkOutTime: checkOutTime,
-            totalHoursText: _totalHoursText(status),
-          ),
-          const SizedBox(height: 12),
+    return RefreshIndicator(
+      onRefresh: _loadClockData,
+      child: SingleChildScrollView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding:
+            const EdgeInsets.fromLTRB(
+          12,
+          18,
+          12,
+          120,
+        ),
+        child: Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            const _PageTitle(),
 
-          _LocationMapCard(
-            status: status,
-            officePoint: officePoint,
-            userPoint: userPoint,
-            isLoadingLocation: isLoadingLocation,
-            locationError: locationError,
-            distanceMeters: distanceMeters,
-            isInsideRadius: isInsideRadius,
-            onRefreshLocation: _loadCurrentLocation,
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(
+              height: 22,
+            ),
 
-          _SelfieCard(
-            selfieBytes: selfieBytes,
-            onTakeSelfie: _takeSelfie,
-          ),
-          const SizedBox(height: 22),
+            _ClockStatusCard(
+              status: status,
+              attendanceStatus:
+                  status.attendanceStatus,
+              hasCheckedIn:
+                  status.hasCheckedIn,
+              hasCheckedOut:
+                  status.hasCheckedOut,
+              checkInTime:
+                  status.checkInTime,
+              checkOutTime:
+                  status.checkOutTime,
+              totalHoursText:
+                  status.totalHours,
+            ),
 
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton.icon(
-            onPressed: canSubmitAttendance
-                ? () {
-                    _submitClock(
-                      status: status,
-                      isInsideRadius: isInsideRadius,
-                    );
-                  }
-                : null,
-              icon: Icon(
-                !hasCheckedIn ? Icons.login_rounded : Icons.logout_rounded,
-              ),
-              label: Text(
-                hasCheckedOut ? 'Attendance Completed' : clockButtonText,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
+            const SizedBox(
+              height: 12,
+            ),
+
+            _LocationMapCard(
+              status: status,
+              officePoint:
+                  officePoint,
+              userPoint: userPoint,
+              isLoadingLocation:
+                  isLoadingLocation,
+              locationError:
+                  locationError,
+              distanceMeters:
+                  distanceMeters,
+              isInsideRadius:
+                  isInsideRadius,
+              onRefreshLocation:
+                  _loadCurrentLocation,
+            ),
+
+            const SizedBox(
+              height: 8,
+            ),
+
+            _SelfieCard(
+              selfieBytes:
+                  selfieBytes,
+              onTakeSelfie:
+                  _takeSelfie,
+            ),
+
+            const SizedBox(
+              height: 22,
+            ),
+
+            SizedBox(
+              width:
+                  double.infinity,
+              height: 56,
+              child:
+                  FilledButton.icon(
+                onPressed:
+                    canSubmitAttendance
+                        ? () {
+                            _submitClock(
+                              status:
+                                  status,
+                              isInsideRadius:
+                                  isInsideRadius,
+                            );
+                          }
+                        : null,
+                icon:
+                    isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child:
+                                CircularProgressIndicator(
+                              strokeWidth:
+                                  2,
+                              color:
+                                  Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            !status.hasCheckedIn
+                                ? Icons
+                                    .login_rounded
+                                : Icons
+                                    .logout_rounded,
+                          ),
+                label: Text(
+                  isSubmitting
+                      ? 'Submitting...'
+                      : buttonText,
+                  style:
+                      const TextStyle(
+                    fontSize: 15,
+                    fontWeight:
+                        FontWeight.w900,
+                  ),
                 ),
               ),
             ),
-          ),
-          if (requirementText.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                requirementText,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSoft,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+
+            if (requirementText
+                .isNotEmpty) ...[
+              const SizedBox(
+                height: 10,
+              ),
+              Center(
+                child: Text(
+                  requirementText,
+                  textAlign:
+                      TextAlign.center,
+                  style:
+                      const TextStyle(
+                    color:
+                        AppColors.textSoft,
+                    fontSize: 12,
+                    fontWeight:
+                        FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

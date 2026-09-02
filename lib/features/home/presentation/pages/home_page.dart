@@ -6,7 +6,7 @@ import '../../data/models/attendance_log_model.dart';
 import '../../data/models/attendance_summary_model.dart';
 import '../../data/repositories/home_repository.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   final ValueChanged<int>? onOpenTab;
 
   const HomePage({
@@ -14,76 +14,273 @@ class HomePage extends StatelessWidget {
     this.onOpenTab,
   });
 
-  static const HomeRepository _repository = HomeRepository();
+  @override
+  State<HomePage> createState() =>
+      _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final HomeRepository _repository =
+  const HomeRepository();
+
+  AttendanceSummaryModel? _summary;
+
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  List<AttendanceLogModel> _attendanceLogs = [];
+
+  Future<void> _loadDashboard() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final results = await Future.wait([
+        _repository.getTodaySummary(),
+        _repository.getAttendanceLogs(),
+      ]);
+
+      final summary =
+      results[0] as AttendanceSummaryModel;
+
+      final attendanceLogs =
+      results[1] as List<AttendanceLogModel>;
+
+      if (!mounted) return;
+
+      setState(() {
+        _summary = summary;
+        _attendanceLogs = attendanceLogs;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = error
+            .toString()
+            .replaceFirst(
+          'Exception: ',
+          '',
+        );
+
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final summary = _repository.getTodaySummary();
-    final attendanceLogs = _repository.getAttendanceLogs();
-    final announcements = _repository.getAnnouncements();
+    final announcements =
+    _repository
+        .getAnnouncements();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 120),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Header(
-            summary: summary,
-            onNotificationTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.notifications);
-            },
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding:
+          const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize:
+            MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color:
+                AppColors.danger,
+              ),
+
+              const SizedBox(
+                height: 12,
+              ),
+
+              Text(
+                _errorMessage!,
+                textAlign:
+                TextAlign.center,
+                style:
+                const TextStyle(
+                  color:
+                  AppColors.textDark,
+                  fontWeight:
+                  FontWeight.w700,
+                ),
+              ),
+
+              const SizedBox(
+                height: 16,
+              ),
+
+              FilledButton(
+                onPressed:
+                _loadDashboard,
+                child:
+                const Text(
+                  'Retry',
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 22),
+        ),
+      );
+    }
 
-          _TodayAttendanceCard(summary: summary),
-          const SizedBox(height: 16),
+    final summary = _summary!;
 
-          _TodayShiftCard(
-            summary: summary,
-            onTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.scheduleDetail);
-            },
-          ),
-          const SizedBox(height: 12),
+    return RefreshIndicator(
+      onRefresh: _loadDashboard,
+      child: SingleChildScrollView(
+        physics:
+        const AlwaysScrollableScrollPhysics(),
+        padding:
+        const EdgeInsets.fromLTRB(
+          12,
+          18,
+          12,
+          120,
+        ),
+        child: Column(
+          crossAxisAlignment:
+          CrossAxisAlignment.start,
+          children: [
+            _Header(
+              summary: summary,
+              onNotificationTap: () async {
+                await Navigator.of(context).pushNamed(
+                  AppRoutes.notifications,
+                );
 
-          _QuickActions(
-            onOpenTab: onOpenTab,
-            onPayslipTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.payslip);
-            },
-          ),
-          const SizedBox(height: 18),
+                if (!mounted) return;
 
-          _MonthlyOverviewCard(summary: summary),
-          const SizedBox(height: 18),
-
-          _SectionHeader(
-            title: 'HR Announcement',
-            action: '${announcements.length} new',
-          ),
-          const SizedBox(height: 12),
-
-          _AnnouncementList(
-            items: announcements,
-          ),
-          const SizedBox(height: 18),
-
-          _SectionHeader(
-            title: 'Recent Attendance',
-            action: 'See all',
-            onActionTap: () {
-              onOpenTab?.call(1);
-            },
-          ),
-          const SizedBox(height: 12),
-
-          ...attendanceLogs.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: _RecentAttendanceCard(item: item),
+                await _loadDashboard();
+              },
             ),
-          ),
-        ],
+
+            const SizedBox(
+              height: 22,
+            ),
+
+            _TodayAttendanceCard(
+              summary: summary,
+            ),
+
+            const SizedBox(
+              height: 16,
+            ),
+
+            _TodayShiftCard(
+              summary: summary,
+              onTap: () {
+                Navigator.of(context)
+                    .pushNamed(
+                  AppRoutes.scheduleDetail,
+                );
+              },
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            _QuickActions(
+              onOpenTab:
+              widget.onOpenTab,
+              onPayslipTap: () async {
+                await Navigator.of(context).pushNamed(
+                  AppRoutes.payslip,
+                );
+
+                if (!mounted) return;
+
+                await _loadDashboard();
+              },
+            ),
+
+            const SizedBox(
+              height: 18,
+            ),
+
+            _MonthlyOverviewCard(
+              summary: summary,
+            ),
+
+            const SizedBox(
+              height: 18,
+            ),
+
+            _SectionHeader(
+              title:
+              'HR Announcement',
+              action:
+              '${announcements.length} new',
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            _AnnouncementList(
+              items: announcements,
+            ),
+
+            const SizedBox(
+              height: 18,
+            ),
+
+            _SectionHeader(
+              title:
+              'Recent Attendance',
+              action: 'See all',
+              onActionTap: () {
+                widget.onOpenTab
+                    ?.call(1);
+              },
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            if (_attendanceLogs.isEmpty)
+              const _WhiteCard(
+                child: Center(
+                  child: Text(
+                    'No attendance history yet.',
+                    style: TextStyle(
+                      color: AppColors.textSoft,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ..._attendanceLogs.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: 4,
+                  ),
+                  child: _RecentAttendanceCard(
+                    item: item,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

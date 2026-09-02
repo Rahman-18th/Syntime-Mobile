@@ -8,23 +8,26 @@ import '../../profile/presentation/pages/profile_page.dart';
 import '../../request/presentation/pages/request_page.dart';
 
 class MainShellPage extends StatefulWidget {
-  const MainShellPage({super.key});
+  const MainShellPage({
+    super.key,
+  });
 
   @override
-  State<MainShellPage> createState() => _MainShellPageState();
+  State<MainShellPage> createState() =>
+      _MainShellPageState();
 }
 
-class _MainShellPageState extends State<MainShellPage> {
+class _MainShellPageState
+    extends State<MainShellPage> {
   int selectedIndex = 0;
 
-  void _openTab(int index) {
-    setState(() {
-      selectedIndex = index;
-    });
-  }
+  late final List<Widget> _pages;
 
-  List<Widget> get pages {
-    return [
+  @override
+  void initState() {
+    super.initState();
+
+    _pages = [
       HomePage(
         onOpenTab: _openTab,
       ),
@@ -35,16 +38,34 @@ class _MainShellPageState extends State<MainShellPage> {
     ];
   }
 
+  void _openTab(int index) {
+    if (index == selectedIndex) {
+      return;
+    }
+
+    setState(() {
+      selectedIndex = index;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: pages[selectedIndex],
+        child: IndexedStack(
+          index: selectedIndex,
+          children: _pages,
+        ),
       ),
-      bottomNavigationBar: AppBottomNav(
-        selectedIndex: selectedIndex,
-        onItemSelected: _openTab,
+
+      bottomNavigationBar:
+          AppBottomNav(
+        selectedIndex:
+            selectedIndex,
+
+        onItemSelected:
+            _openTab,
       ),
     );
   }

@@ -43,4 +43,189 @@ class AttendanceSummaryModel {
     required this.absentCount,
     required this.notificationCount,
   });
+
+  factory AttendanceSummaryModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    final employee =
+        json['employee'] as Map<String, dynamic>? ?? {};
+
+    final today =
+        json['today'] as Map<String, dynamic>? ?? {};
+
+    final schedule =
+    json['schedule'] as Map<String, dynamic>?;
+
+    final summary =
+        json['summary'] as Map<String, dynamic>? ?? {};
+
+    final totalMinutes =
+        today['totalMinutes'] as int? ?? 0;
+
+    return AttendanceSummaryModel(
+      greeting: _getGreeting(),
+
+      employeeName:
+      employee['name']?.toString() ?? '',
+
+      employeeRole:
+      employee['role']?.toString() ?? '',
+
+      workLocation:
+      employee['workLocation']?.toString() ?? '',
+
+      todayLabel:
+      _formatDate(
+        today['date']?.toString(),
+      ),
+
+      avatarAsset: null,
+
+      attendanceStatus:
+      _formatStatus(
+        today['attendanceStatus']?.toString(),
+      ),
+
+      checkInTime:
+      today['checkInTime']?.toString() ??
+          '--:--',
+
+      checkOutTime:
+      today['checkOutTime']?.toString() ??
+          '--:--',
+
+      totalHours:
+      _formatDuration(totalMinutes),
+
+      shiftName:
+      schedule?['shiftName']?.toString() ??
+          'No Shift',
+
+      shiftTime:
+      schedule == null
+          ? '--:-- - --:--'
+          : '${schedule['startTime'] ?? '--:--'} - ${schedule['endTime'] ?? '--:--'}',
+
+      shiftLocation:
+      schedule?['location']?.toString() ??
+          '-',
+
+      remainingLeave:
+      json['remainingLeave'] as int? ?? 0,
+
+      presentCount:
+      summary['present'] as int? ?? 0,
+
+      lateCount:
+      summary['late'] as int? ?? 0,
+
+      leaveCount:
+      summary['leave'] as int? ?? 0,
+
+      absentCount:
+      summary['absent'] as int? ?? 0,
+
+      notificationCount:
+      json['notificationCount'] as int? ?? 0,
+    );
+  }
+
+  static String _getGreeting() {
+    final hour = DateTime.now().hour;
+
+    if (hour < 12) {
+      return 'Good Morning,';
+    }
+
+    if (hour < 17) {
+      return 'Good Afternoon,';
+    }
+
+    return 'Good Evening,';
+  }
+
+  static String _formatStatus(
+      String? value,
+      ) {
+    switch (value) {
+      case 'present':
+        return 'Present';
+
+      case 'late':
+        return 'Late';
+
+      case 'leave':
+        return 'Leave';
+
+      case 'absent':
+        return 'Absent';
+
+      case 'not_checked_in':
+        return 'Not Checked In';
+
+      default:
+        return value ?? 'Not Checked In';
+    }
+  }
+
+  static String _formatDuration(
+      int totalMinutes,
+      ) {
+    if (totalMinutes <= 0) {
+      return '--';
+    }
+
+    final hours =
+        totalMinutes ~/ 60;
+
+    final minutes =
+        totalMinutes % 60;
+
+    return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
+  }
+
+  static String _formatDate(
+      String? value,
+      ) {
+    if (value == null || value.isEmpty) {
+      return '';
+    }
+
+    final date =
+    DateTime.tryParse(value);
+
+    if (date == null) {
+      return value;
+    }
+
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    const days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+
+    return '${days[date.weekday - 1]}, '
+        '${date.day} '
+        '${months[date.month - 1]} '
+        '${date.year}';
+  }
 }

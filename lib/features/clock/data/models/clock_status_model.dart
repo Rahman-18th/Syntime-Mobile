@@ -18,6 +18,8 @@ class ClockStatusModel {
   final bool hasCheckedIn;
   final bool hasCheckedOut;
 
+  final String? attendanceRecordStatus;
+
   const ClockStatusModel({
     required this.employeeName,
     required this.attendanceStatus,
@@ -33,5 +35,70 @@ class ClockStatusModel {
     required this.allowedRadiusMeters,
     required this.hasCheckedIn,
     required this.hasCheckedOut,
+    this.attendanceRecordStatus,
   });
+
+  factory ClockStatusModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    final office =
+        json['office'] as Map<String, dynamic>? ?? {};
+
+    return ClockStatusModel(
+      employeeName:
+      json['employeeName']?.toString() ?? '',
+
+      attendanceStatus:
+      json['attendanceStatus']?.toString() ??
+          'Ready to Clock In',
+
+      shiftName:
+      json['shiftName']?.toString() ?? 'No Shift',
+
+      shiftTime:
+      json['shiftTime']?.toString() ??
+          '--:-- - --:--',
+
+      checkInTime:
+      json['checkInTime']?.toString() ??
+          '--:--',
+
+      checkOutTime:
+      json['checkOutTime']?.toString() ??
+          '--:--',
+
+      totalHours:
+      json['totalHours']?.toString() ??
+          '--',
+
+      officeName:
+      office['name']?.toString() ?? '-',
+
+      officeAddress:
+      office['address']?.toString() ?? '-',
+
+      officeLatitude:
+      (office['latitude'] as num?)?.toDouble() ??
+          0,
+
+      officeLongitude:
+      (office['longitude'] as num?)?.toDouble() ??
+          0,
+
+      allowedRadiusMeters:
+      (office['allowedRadiusMeters'] as num?)
+          ?.toDouble() ??
+          0,
+
+      hasCheckedIn:
+      json['hasCheckedIn'] == true,
+
+      hasCheckedOut:
+      json['hasCheckedOut'] == true,
+
+      attendanceRecordStatus:
+      json['attendanceRecordStatus']
+          ?.toString(),
+    );
+  }
 }

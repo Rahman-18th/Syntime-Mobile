@@ -3,9 +3,11 @@ class RequestSummaryModel {
   final String employeeId;
   final String jobPosition;
   final String status;
+
   final int pendingRequests;
   final int approvedThisMonth;
-  final int availableLeave;
+
+  final int? availableLeave;
 
   const RequestSummaryModel({
     required this.employeeName,
@@ -14,6 +16,6 @@ class RequestSummaryModel {
     required this.status,
     required this.pendingRequests,
     required this.approvedThisMonth,
-    required this.availableLeave,
+    this.availableLeave,
   });
 }

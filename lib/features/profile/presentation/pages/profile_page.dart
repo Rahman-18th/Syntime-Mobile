@@ -1,100 +1,321 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../data/models/profile_model.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../../../app/app_routes.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
-  static const ProfileRepository _repository = ProfileRepository();
+  @override
+  State<ProfilePage> createState() =>
+      _ProfilePageState();
+}
+
+class _ProfilePageState
+    extends State<ProfilePage> {
+  final ProfileRepository _repository =
+  const ProfileRepository();
+
+  final AuthRepository _authRepository =
+  const AuthRepository();
+
+  ProfileModel? _profile;
+  String? _errorMessage;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final profile =
+      await _repository.getProfile();
+
+      if (!mounted) return;
+
+      setState(() {
+        _profile = profile;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = error
+            .toString()
+            .replaceFirst(
+          'Exception: ',
+          '',
+        );
+
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    final confirmed =
+    await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Logout'),
+          content: const Text(
+            'Are you sure you want to logout?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext)
+                    .pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext)
+                    .pop(true);
+              },
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    await _authRepository.logout();
+
+    if (!mounted) return;
+
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(
+      AppRoutes.login,
+          (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final profile = _repository.getProfile();
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding:
+          const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize:
+            MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: AppColors.danger,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                textAlign:
+                TextAlign.center,
+                style: const TextStyle(
+                  color:
+                  AppColors.textDark,
+                  fontWeight:
+                  FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _loadProfile,
+                child:
+                const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final profile = _profile!;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 120),
+      padding:
+      const EdgeInsets.fromLTRB(
+        12,
+        18,
+        12,
+        120,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+        CrossAxisAlignment.start,
         children: [
           const _PageTitle(),
+
           const SizedBox(height: 22),
+
           _ProfileHeaderCard(
             name: profile.name,
-            employeeId: profile.employeeId,
-            position: profile.position,
+            employeeId:
+            profile.employeeId,
+            position:
+            profile.position,
           ),
+
           const SizedBox(height: 12),
+
           _CompanyInfoCard(
-            company: profile.company,
-            department: profile.department,
-            workType: profile.workType,
-            location: profile.location,
+            company:
+            profile.company,
+            department:
+            profile.department,
+            workType:
+            _formatWorkType(
+              profile.workType,
+            ),
+            location:
+            profile.location,
           ),
+
           const SizedBox(height: 12),
+
           _ContactInfoCard(
             email: profile.email,
             phone: profile.phone,
           ),
+
           const SizedBox(height: 18),
+
           const Text(
             'Settings',
             style: TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
+              fontWeight:
+              FontWeight.w900,
+              color:
+              AppColors.textDark,
             ),
           ),
+
           const SizedBox(height: 14),
+
           _MenuCard(
             items: [
               _ProfileMenuItemData(
                 icon: Icons.person_outline_rounded,
                 title: 'Personal Information',
                 subtitle: 'View and manage your personal data',
-                onTap: () => Navigator.of(context).pushNamed(
-                  AppRoutes.personalInformation,
-                ),
+                onTap: () async {
+                  await Navigator.of(context).pushNamed(
+                    AppRoutes.personalInformation,
+                  );
+
+                  if (!mounted) return;
+
+                  await _loadProfile();
+                },
+              ),
+              _ProfileMenuItemData(
+                icon: Icons.payments_outlined,
+                title: 'Payslip',
+                subtitle: 'View your salary and payslip history',
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.payslip,
+                  );
+                },
               ),
               _ProfileMenuItemData(
                 icon: Icons.notifications_none_rounded,
-                title: 'Notification',
+                title: 'Notifications',
+                subtitle: 'View your latest notifications',
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.notifications,
+                  );
+                },
+              ),
+              _ProfileMenuItemData(
+                icon: Icons.notifications_active_outlined,
+                title: 'Notification Settings',
                 subtitle: 'Manage attendance reminder',
-                onTap: () => Navigator.of(context).pushNamed(
-                  AppRoutes.notificationSettings,
-                ),
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.notificationSettings,
+                  );
+                },
               ),
               _ProfileMenuItemData(
                 icon: Icons.lock_outline_rounded,
                 title: 'Security',
                 subtitle: 'Password and account security',
-                onTap: () => Navigator.of(context).pushNamed(
-                  AppRoutes.security,
-                ),
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.security,
+                  );
+                },
               ),
               _ProfileMenuItemData(
                 icon: Icons.language_rounded,
                 title: 'Language',
                 subtitle: 'English',
-                onTap: () => Navigator.of(context).pushNamed(
-                  AppRoutes.language,
-                ),
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.language,
+                  );
+                },
               ),
             ],
           ),
+
           const SizedBox(height: 16),
+
           _LogoutButton(
-            onTap: () {
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.login,
-                (route) => false,
-              );
-            },
+            onTap: _handleLogout,
           ),
         ],
       ),
     );
+  }
+
+  String _formatWorkType(
+      String value,
+      ) {
+    switch (value) {
+      case 'full_time':
+        return 'Full Time';
+
+      case 'part_time':
+        return 'Part Time';
+
+      case 'contract':
+        return 'Contract';
+
+      case 'internship':
+        return 'Internship';
+
+      default:
+        return value;
+    }
   }
 }
 

@@ -1,14 +1,25 @@
 import '../models/notification_model.dart';
-import '../sources/notification_dummy_source.dart';
+
+import '../sources/notification_remote_source.dart';
 
 class NotificationRepository {
-  final NotificationDummySource source;
+  final NotificationRemoteSource source;
 
   const NotificationRepository({
-    this.source = const NotificationDummySource(),
+    this.source =
+    const NotificationRemoteSource(),
   });
 
-  List<NotificationModel> getNotifications() {
+  Future<List<NotificationModel>>
+  getNotifications() {
     return source.getNotifications();
+  }
+
+  Future<void> markAsRead(
+      String notificationId,
+      ) {
+    return source.markAsRead(
+      notificationId,
+    );
   }
 }

@@ -20,4 +20,29 @@ class ProfileModel {
     required this.phone,
     required this.location,
   });
+
+  factory ProfileModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    return ProfileModel(
+      name:
+      json['name']?.toString() ?? '',
+      employeeId:
+      json['employeeId']?.toString() ?? '',
+      company:
+      json['company']?.toString() ?? '',
+      department:
+      json['department']?.toString() ?? '',
+      position:
+      json['position']?.toString() ?? '',
+      workType:
+      json['workType']?.toString() ?? '',
+      email:
+      json['email']?.toString() ?? '',
+      phone:
+      json['phone']?.toString() ?? '',
+      location:
+      json['location']?.toString() ?? '',
+    );
+  }
 }

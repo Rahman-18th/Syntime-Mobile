@@ -1,14 +1,27 @@
 import '../models/profile_model.dart';
-import '../sources/profile_dummy_source.dart';
+import '../sources/profile_remote_source.dart';
 
 class ProfileRepository {
-  final ProfileDummySource source;
+  final ProfileRemoteSource source;
 
   const ProfileRepository({
-    this.source = const ProfileDummySource(),
+    this.source =
+    const ProfileRemoteSource(),
   });
 
-  ProfileModel getProfile() {
+  Future<ProfileModel> getProfile() {
     return source.getProfile();
+  }
+
+  Future<ProfileModel> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  }) {
+    return source.updateProfile(
+      name: name,
+      email: email,
+      phone: phone,
+    );
   }
 }

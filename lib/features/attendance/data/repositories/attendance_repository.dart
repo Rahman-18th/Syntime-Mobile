@@ -1,18 +1,27 @@
 import '../models/attendance_record_model.dart';
-import '../sources/attendance_dummy_source.dart';
+import '../sources/attendance_remote_source.dart';
 
 class AttendanceRepository {
-  final AttendanceDummySource source;
+  final AttendanceRemoteSource source;
 
   const AttendanceRepository({
-    this.source = const AttendanceDummySource(),
+    this.source =
+    const AttendanceRemoteSource(),
   });
 
-  List<AttendanceRecordModel> getAttendanceRecords() {
-    return source.getAttendanceRecords();
+  Future<List<AttendanceRecordModel>>
+  getAttendanceRecords({
+    int? month,
+    int? year,
+  }) {
+    return source.getAttendanceRecords(
+      month: month,
+      year: year,
+    );
   }
 
-  List<AttendanceRecordModel> getAttendanceHistory() {
-    return source.getAttendanceHistory();
+  Future<List<AttendanceRecordModel>>
+  getAttendanceHistory() {
+    return source.getAttendanceRecords();
   }
 }

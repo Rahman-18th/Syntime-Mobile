@@ -16,4 +16,131 @@ class AttendanceLogModel {
     required this.location,
     required this.status,
   });
+
+  factory AttendanceLogModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    final dateValue =
+    DateTime.tryParse(
+      json['date']?.toString() ?? '',
+    );
+
+    final checkInValue =
+    DateTime.tryParse(
+      json['checkInAt']?.toString() ?? '',
+    );
+
+    final checkOutValue =
+    DateTime.tryParse(
+      json['checkOutAt']?.toString() ?? '',
+    );
+
+    return AttendanceLogModel(
+      date: dateValue == null
+          ? '-'
+          : dateValue.day
+          .toString()
+          .padLeft(2, '0'),
+
+      day: dateValue == null
+          ? '-'
+          : _formatDay(dateValue),
+
+      checkIn:
+      _formatTime(checkInValue),
+
+      checkOut:
+      _formatTime(checkOutValue),
+
+      totalHours:
+      _formatDuration(
+        checkInValue,
+        checkOutValue,
+      ),
+
+      location:
+      json['location']?.toString() ??
+          '-',
+
+      status:
+      _formatStatus(
+        json['status']?.toString(),
+      ),
+    );
+  }
+
+  static String _formatDay(
+      DateTime date,
+      ) {
+    const days = [
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ];
+
+    return days[date.weekday - 1];
+  }
+
+  static String _formatTime(
+      DateTime? date,
+      ) {
+    if (date == null) {
+      return '--:--';
+    }
+
+    final local = date.toLocal();
+
+    return '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  static String _formatDuration(
+      DateTime? checkIn,
+      DateTime? checkOut,
+      ) {
+    if (
+    checkIn == null ||
+        checkOut == null
+    ) {
+      return '--';
+    }
+
+    final difference =
+    checkOut.difference(checkIn);
+
+    final minutes =
+        difference.inMinutes;
+
+    final hours = minutes ~/ 60;
+    final remainingMinutes =
+        minutes % 60;
+
+    return '${hours}h '
+        '${remainingMinutes.toString().padLeft(2, '0')}m';
+  }
+
+  static String _formatStatus(
+      String? value,
+      ) {
+    switch (value) {
+      case 'present':
+        return 'Present';
+
+      case 'late':
+        return 'Late';
+
+      case 'leave':
+        return 'Leave';
+
+      case 'absent':
+        return 'Absent';
+
+      default:
+        return value ?? '-';
+    }
+  }
 }

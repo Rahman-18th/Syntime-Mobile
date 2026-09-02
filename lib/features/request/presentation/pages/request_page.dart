@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../data/models/request_history_model.dart';
+import '../../data/models/request_summary_model.dart';
 import '../../data/repositories/request_repository.dart';
 
 class RequestPage extends StatefulWidget {
@@ -13,16 +16,35 @@ class RequestPage extends StatefulWidget {
 }
 
 class _RequestPageState extends State<RequestPage> {
-  static const RequestRepository _repository = RequestRepository();
+  final RequestRepository _repository =
+      const RequestRepository();
 
-  final TextEditingController reasonController = TextEditingController();
+  final TextEditingController reasonController =
+      TextEditingController();
 
   String selectedTab = 'New Request';
   String selectedRequestType = 'Annual Leave';
-  String? selectedAttachmentName;
 
-  DateTime startDate = DateTime(2026, 11, 27);
-  DateTime endDate = DateTime(2026, 11, 30);
+  String? selectedAttachmentName;
+  String? selectedAttachmentPath;
+
+  DateTime startDate = DateTime.now();
+  DateTime endDate = DateTime.now();
+
+  RequestSummaryModel? _summary;
+  List<RequestHistoryModel> _requestHistory = [];
+
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _loadRequestData();
+  }
 
   @override
   void dispose() {
@@ -30,16 +52,63 @@ class _RequestPageState extends State<RequestPage> {
     super.dispose();
   }
 
+  Future<void> _loadRequestData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
+
+    try {
+      final results = await Future.wait([
+        _repository.getRequestSummary(),
+        _repository.getRequestHistory(),
+      ]);
+
+      if (!mounted) return;
+
+      setState(() {
+        _summary =
+            results[0] as RequestSummaryModel;
+
+        _requestHistory =
+            results[1] as List<RequestHistoryModel>;
+
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = error
+            .toString()
+            .replaceFirst(
+              'Exception: ',
+              '',
+            );
+
+        _isLoading = false;
+      });
+    }
+  }
+
   String _formatDate(DateTime date) {
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    final year = date.year.toString();
+    final day =
+        date.day.toString().padLeft(2, '0');
+
+    final month =
+        date.month.toString().padLeft(2, '0');
+
+    final year =
+        date.year.toString();
 
     return '$day/$month/$year';
   }
 
   Future<void> _pickAttachment() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result =
+        await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: [
         'pdf',
@@ -52,40 +121,64 @@ class _RequestPageState extends State<RequestPage> {
       allowMultiple: false,
     );
 
-    if (result == null || result.files.isEmpty) return;
+    if (result == null ||
+        result.files.isEmpty) {
+      return;
+    }
 
     final file = result.files.first;
 
+    if (!mounted) return;
+
     setState(() {
-      selectedAttachmentName = file.name;
+      selectedAttachmentName =
+          file.name;
+      selectedAttachmentPath =
+          file.path;
     });
   }
 
   void _removeAttachment() {
     setState(() {
       selectedAttachmentName = null;
+      selectedAttachmentPath = null;
     });
   }
 
   Future<void> _pickStartDate() async {
-    final pickedDate = await showDatePicker(
+    final pickedDate =
+        await showDatePicker(
       context: context,
       initialDate: startDate,
       firstDate: DateTime(2024),
       lastDate: DateTime(2030),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primary,
-                  onPrimary: Colors.white,
-                  surface: AppColors.surface,
-                  onSurface: AppColors.textDark,
+          data:
+              Theme.of(context).copyWith(
+            colorScheme:
+                Theme.of(context)
+                    .colorScheme
+                    .copyWith(
+                      primary:
+                          AppColors.primary,
+                      onPrimary:
+                          Colors.white,
+                      surface:
+                          AppColors.surface,
+                      onSurface:
+                          AppColors.textDark,
+                    ),
+            datePickerTheme:
+                DatePickerThemeData(
+              backgroundColor:
+                  AppColors.surface,
+              shape:
+                  RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(
+                  18,
                 ),
-            datePickerTheme: DatePickerThemeData(
-              backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
               ),
             ),
           ),
@@ -94,36 +187,56 @@ class _RequestPageState extends State<RequestPage> {
       },
     );
 
-    if (pickedDate == null || !mounted) return;
+    if (pickedDate == null ||
+        !mounted) {
+      return;
+    }
 
     setState(() {
       startDate = pickedDate;
 
-      if (endDate.isBefore(startDate)) {
+      if (endDate.isBefore(
+        startDate,
+      )) {
         endDate = startDate;
       }
     });
   }
 
   Future<void> _pickEndDate() async {
-    final pickedDate = await showDatePicker(
+    final pickedDate =
+        await showDatePicker(
       context: context,
       initialDate: endDate,
       firstDate: startDate,
       lastDate: DateTime(2030),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primary,
-                  onPrimary: Colors.white,
-                  surface: AppColors.surface,
-                  onSurface: AppColors.textDark,
+          data:
+              Theme.of(context).copyWith(
+            colorScheme:
+                Theme.of(context)
+                    .colorScheme
+                    .copyWith(
+                      primary:
+                          AppColors.primary,
+                      onPrimary:
+                          Colors.white,
+                      surface:
+                          AppColors.surface,
+                      onSurface:
+                          AppColors.textDark,
+                    ),
+            datePickerTheme:
+                DatePickerThemeData(
+              backgroundColor:
+                  AppColors.surface,
+              shape:
+                  RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(
+                  18,
                 ),
-            datePickerTheme: DatePickerThemeData(
-              backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
               ),
             ),
           ),
@@ -132,85 +245,284 @@ class _RequestPageState extends State<RequestPage> {
       },
     );
 
-    if (pickedDate == null || !mounted) return;
+    if (pickedDate == null ||
+        !mounted) {
+      return;
+    }
 
     setState(() {
       endDate = pickedDate;
     });
   }
 
-  void _submitRequest() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$selectedRequestType submitted successfully.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _submitRequest() async {
+    if (_isSubmitting) {
+      return;
+    }
 
-    reasonController.clear();
+    final reason =
+        reasonController.text.trim();
+
+    if (reason.isEmpty) {
+      _showMessage(
+        'Please enter a reason.',
+      );
+      return;
+    }
+
+    if (endDate.isBefore(startDate)) {
+      _showMessage(
+        'End date cannot be earlier than start date.',
+      );
+      return;
+    }
 
     setState(() {
-      selectedAttachmentName = null;
+      _isSubmitting = true;
     });
+
+    try {
+      final createdRequest =
+          await _repository.submitRequest(
+        requestType:
+            selectedRequestType,
+        startDate: startDate,
+        endDate: endDate,
+        reason: reason,
+      );
+
+      if (
+        selectedAttachmentPath != null &&
+        selectedAttachmentPath!.isNotEmpty
+      ) {
+        await _repository.uploadAttachment(
+          requestId:
+              createdRequest.id,
+          filePath:
+              selectedAttachmentPath!,
+        );
+      }
+
+      if (!mounted) return;
+
+      reasonController.clear();
+
+      setState(() {
+        selectedAttachmentName = null;
+        selectedAttachmentPath = null;
+        selectedTab =
+            'Request History';
+      });
+
+      _showMessage(
+        '$selectedRequestType submitted successfully.',
+      );
+
+      await _loadRequestData();
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage(
+        error
+            .toString()
+            .replaceFirst(
+              'Exception: ',
+              '',
+            ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(
+    String message,
+  ) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior:
+            SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final summary = _repository.getRequestSummary();
-    final requestTypes = _repository.getRequestTypes();
-    final requestHistory = _repository.getRequestHistory();
+    final requestTypes =
+        _repository.getRequestTypes();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 120),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageTitle(),
-          const SizedBox(height: 22),
+    if (_isLoading) {
+      return const Center(
+        child:
+            CircularProgressIndicator(),
+      );
+    }
 
-          _EmployeeInfoCard(
-            employeeName: summary.employeeName,
-            employeeId: summary.employeeId,
-            jobPosition: summary.jobPosition,
-            status: summary.status,
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding:
+              const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize:
+                MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons
+                    .error_outline_rounded,
+                size: 48,
+                color:
+                    AppColors.statusRejected,
+              ),
+              const SizedBox(
+                height: 12,
+              ),
+              Text(
+                _error!,
+                textAlign:
+                    TextAlign.center,
+              ),
+              const SizedBox(
+                height: 16,
+              ),
+              FilledButton.icon(
+                onPressed:
+                    _loadRequestData,
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                ),
+                label:
+                    const Text('Retry'),
+              ),
+            ],
           ),
+        ),
+      );
+    }
 
-          const SizedBox(height: 12),
+    final summary = _summary!;
 
-          _RequestSummaryCard(
-            pendingRequests: summary.pendingRequests,
-            approvedThisMonth: summary.approvedThisMonth,
-            availableLeave: summary.availableLeave,
-          ),
+    return RefreshIndicator(
+      onRefresh: _loadRequestData,
+      child: SingleChildScrollView(
+        physics:
+            const AlwaysScrollableScrollPhysics(),
+        padding:
+            const EdgeInsets.fromLTRB(
+          12,
+          18,
+          12,
+          120,
+        ),
+        child: Column(
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
+          children: [
+            const _PageTitle(),
 
-          const SizedBox(height: 12),
+            const SizedBox(
+              height: 22,
+            ),
 
-          _RequestFormCard(
-            selectedTab: selectedTab,
-            selectedRequestType: selectedRequestType,
-            requestTypes: requestTypes,
-            startDate: _formatDate(startDate),
-            endDate: _formatDate(endDate),
-            reasonController: reasonController,
-            requestHistory: requestHistory,
-            selectedAttachmentName: selectedAttachmentName,
-            onTabChanged: (value) {
-              setState(() {
-                selectedTab = value;
-              });
-            },
-            onRequestTypeChanged: (value) {
-              setState(() {
-                selectedRequestType = value;
-              });
-            },
-            onStartDateTap: _pickStartDate,
-            onEndDateTap: _pickEndDate,
-            onAttachmentTap: _pickAttachment,
-            onRemoveAttachment: _removeAttachment,
-            onSubmit: _submitRequest,
-          ),
-        ],
+            _EmployeeInfoCard(
+              employeeName:
+                  summary.employeeName,
+              employeeId:
+                  summary.employeeId,
+              jobPosition:
+                  summary.jobPosition,
+              status:
+                  summary.status,
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            _RequestSummaryCard(
+              pendingRequests:
+                  summary.pendingRequests,
+              approvedThisMonth:
+                  summary.approvedThisMonth,
+              availableLeave:
+                  summary.availableLeave,
+            ),
+
+            const SizedBox(
+              height: 12,
+            ),
+
+            _RequestFormCard(
+              selectedTab:
+                  selectedTab,
+
+              selectedRequestType:
+                  selectedRequestType,
+
+              requestTypes:
+                  requestTypes,
+
+              startDate:
+                  _formatDate(
+                startDate,
+              ),
+
+              endDate:
+                  _formatDate(
+                endDate,
+              ),
+
+              reasonController:
+                  reasonController,
+
+              requestHistory:
+                  _requestHistory,
+
+              selectedAttachmentName:
+                  selectedAttachmentName,
+
+              isSubmitting:
+                  _isSubmitting,
+
+              onTabChanged:
+                  (value) {
+                setState(() {
+                  selectedTab =
+                      value;
+                });
+              },
+
+              onRequestTypeChanged:
+                  (value) {
+                setState(() {
+                  selectedRequestType =
+                      value;
+                });
+              },
+
+              onStartDateTap:
+                  _pickStartDate,
+
+              onEndDateTap:
+                  _pickEndDate,
+
+              onAttachmentTap:
+                  _pickAttachment,
+
+              onRemoveAttachment:
+                  _removeAttachment,
+
+              onSubmit:
+                  _submitRequest,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -355,7 +667,7 @@ class _InfoText extends StatelessWidget {
 class _RequestSummaryCard extends StatelessWidget {
   final int pendingRequests;
   final int approvedThisMonth;
-  final int availableLeave;
+  final int? availableLeave;
 
   const _RequestSummaryCard({
     required this.pendingRequests,
@@ -401,7 +713,7 @@ class _RequestSummaryCard extends StatelessWidget {
           _VerticalDivider(),
           Expanded(
             child: _SummaryItem(
-              value: '$availableLeave',
+              value: availableLeave?.toString() ?? '-',
               label: 'Leave Left',
               color: AppColors.statusLeave,
             ),
@@ -477,6 +789,7 @@ class _RequestFormCard extends StatelessWidget {
   final String? selectedAttachmentName;
   final VoidCallback onAttachmentTap;
   final VoidCallback onRemoveAttachment;
+  final bool isSubmitting;
 
   const _RequestFormCard({
     required this.selectedTab,
@@ -494,6 +807,7 @@ class _RequestFormCard extends StatelessWidget {
     required this.selectedAttachmentName,
     required this.onAttachmentTap,
     required this.onRemoveAttachment,
+    required this.isSubmitting,
   });
 
   @override
@@ -606,11 +920,20 @@ class _RequestFormCard extends StatelessWidget {
                   width: double.infinity,
                   height: 52,
                   child: FilledButton.icon(
-                    onPressed: onSubmit,
-                    icon: const Icon(Icons.send_rounded),
-                    label: const Text(
-                      'Submit Request',
-                      style: TextStyle(
+                    onPressed: isSubmitting ? null : onSubmit,
+                    icon: isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.send_rounded),
+                    label: Text(
+                      isSubmitting ? 'Submitting...' : 'Submit Request',
+                      style: const TextStyle(
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -884,6 +1207,34 @@ class _RequestHistoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: 32,
+        ),
+        child: Column(
+          children: [
+            Icon(
+              Icons.inbox_outlined,
+              size: 42,
+              color: AppColors.textMuted,
+            ),
+            SizedBox(
+              height: 10,
+            ),
+            Text(
+              'No requests yet',
+              style: TextStyle(
+                color: AppColors.textSoft,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       children: items.map((item) {
         return Padding(
