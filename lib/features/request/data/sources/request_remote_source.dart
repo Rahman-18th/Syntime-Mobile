@@ -7,6 +7,7 @@ import '../../../auth/data/sources/auth_local_source.dart';
 
 import '../models/request_history_model.dart';
 import '../models/request_summary_model.dart';
+import 'package:flutter/foundation.dart';
 
 class RequestRemoteSource {
   static const String baseUrl =
@@ -318,10 +319,10 @@ class RequestRemoteSource {
         }
       } catch (_) {
         message =
-            'Attachment upload failed '
+        'Attachment upload failed '
             '(HTTP ${response.statusCode})';
 
-        print(
+        debugPrint(
           'UPLOAD RESPONSE: ${response.body}',
         );
       }

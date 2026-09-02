@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../../auth/data/sources/auth_local_source.dart';
 import '../models/attendance_summary_model.dart';
 import '../models/attendance_log_model.dart';
+import '../models/announcement_model.dart';
 
 class HomeRemoteSource {
   static const String baseUrl =
@@ -99,6 +100,53 @@ class HomeRemoteSource {
         .map(
           (item) =>
           AttendanceLogModel.fromJson(
+            item as Map<String, dynamic>,
+          ),
+    )
+        .toList();
+  }
+
+  Future<List<AnnouncementModel>>
+  getAnnouncements() async {
+    final token =
+    await authLocalSource.getToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception(
+        'Authentication token not found',
+      );
+    }
+
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/announcements/published',
+      ),
+      headers: {
+        'Authorization':
+        'Bearer $token',
+        'Content-Type':
+        'application/json',
+      },
+    );
+
+    final Map<String, dynamic> body =
+    jsonDecode(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        body['message'] ??
+            'Failed to load announcements',
+      );
+    }
+
+    final data =
+        body['data'] as List<dynamic>? ??
+            [];
+
+    return data
+        .map(
+          (item) =>
+          AnnouncementModel.fromJson(
             item as Map<String, dynamic>,
           ),
     )

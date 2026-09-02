@@ -28,7 +28,7 @@ class AuthUserModel {
         .where(
           (value) =>
       value != null &&
-          value!.trim().isNotEmpty,
+          value.trim().isNotEmpty,
     )
         .join(' ');
   }
