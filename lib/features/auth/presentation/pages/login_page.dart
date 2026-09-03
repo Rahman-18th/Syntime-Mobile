@@ -15,16 +15,14 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   static const AuthRepository _repository = AuthRepository();
 
-  final TextEditingController emailController = TextEditingController(
-    text: 'employee@syntime.local',
-  );
+  final TextEditingController emailController =
+  TextEditingController();
 
-  final TextEditingController passwordController = TextEditingController(
-    text: 'Employee123!',
-  );
+  final TextEditingController passwordController =
+  TextEditingController();
 
   bool isPasswordHidden = true;
-  bool rememberMe = true;
+  bool rememberMe = false;
   bool isLoading = false;
 
   @override
@@ -37,18 +35,30 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleLogin() async {
     if (isLoading) return;
 
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Email and password are required.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      return;
+    }
+
     setState(() {
       isLoading = true;
     });
 
     try {
-      final user =
-      await _repository.login(
-        email:
-        emailController.text.trim(),
-
-        password:
-        passwordController.text,
+      final user = await _repository.login(
+        email: email,
+        password: password,
       );
 
       if (!mounted) return;
@@ -65,29 +75,24 @@ class _LoginPageState extends State<LoginPage> {
         'Employee ID: ${user.employeeId}',
       );
 
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil(
+      Navigator.of(context).pushNamedAndRemoveUntil(
         AppRoutes.main,
             (route) => false,
       );
     } catch (error) {
       if (!mounted) return;
 
-      var message =
-      error.toString();
+      var message = error.toString();
 
-      message =
-          message.replaceFirst(
-            'Exception: ',
-            '',
-          );
+      message = message.replaceFirst(
+        'Exception: ',
+        '',
+      );
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
-          behavior:
-          SnackBarBehavior.floating,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } finally {
@@ -116,7 +121,7 @@ class _LoginPageState extends State<LoginPage> {
                   badgeText: 'Employee Attendance',
                   title: 'Welcome back',
                   subtitle:
-                      'Sign in to manage your attendance, leave, and work schedule with SynTime.',
+                  'Sign in to manage your attendance, leave, and work schedule with SynTime.',
                 ),
                 const SizedBox(height: 28),
 
@@ -138,7 +143,8 @@ class _LoginPageState extends State<LoginPage> {
                   suffixIcon: IconButton(
                     onPressed: () {
                       setState(() {
-                        isPasswordHidden = !isPasswordHidden;
+                        isPasswordHidden =
+                        !isPasswordHidden;
                       });
                     },
                     icon: Icon(
@@ -165,16 +171,19 @@ class _LoginPageState extends State<LoginPage> {
                           width: 1.4,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius:
+                          BorderRadius.circular(6),
                         ),
                         onChanged: (value) {
                           setState(() {
-                            rememberMe = value ?? false;
+                            rememberMe =
+                                value ?? false;
                           });
                         },
                       ),
                     ),
                     const SizedBox(width: 10),
+
                     const Expanded(
                       child: Text(
                         'Remember me',
@@ -185,6 +194,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
+
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).pushNamed(
@@ -205,9 +215,15 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 24),
 
                 PrimaryGradientButton(
-                  text: 'Sign In',
+                  text: isLoading
+                      ? 'Signing In...'
+                      : 'Sign In',
                   icon: Icons.login_rounded,
-                  onPressed: _handleLogin,
+                  onPressed: () {
+                    if (!isLoading) {
+                      _handleLogin();
+                    }
+                  },
                 ),
 
                 const SizedBox(height: 24),
@@ -216,12 +232,14 @@ class _LoginPageState extends State<LoginPage> {
 
                 SocialAuthButton(
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(
                       const SnackBar(
                         content: Text(
                           'Google Sign In will be connected later.',
                         ),
-                        behavior: SnackBarBehavior.floating,
+                        behavior:
+                        SnackBarBehavior.floating,
                       ),
                     );
                   },
@@ -288,7 +306,8 @@ class _SignUpPrompt extends StatelessWidget {
     return Center(
       child: Wrap(
         alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
+        crossAxisAlignment:
+        WrapCrossAlignment.center,
         children: [
           const Text(
             "Don't have an account?",
@@ -300,7 +319,9 @@ class _SignUpPrompt extends StatelessWidget {
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(context).pushNamed(AppRoutes.signUp);
+              Navigator.of(context).pushNamed(
+                AppRoutes.signUp,
+              );
             },
             child: const Text(
               'Sign Up',
