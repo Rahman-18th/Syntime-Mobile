@@ -3,14 +3,12 @@ import 'dart:convert';
 import 'package:http/http.dart'
 as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 
 import '../models/payslip_model.dart';
 
 class PayslipRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const PayslipRemoteSource({
@@ -40,7 +38,7 @@ class PayslipRemoteSource {
     final response =
     await http.get(
       Uri.parse(
-        '$baseUrl/payslips/my',
+        '${ApiConfig.baseUrl}/payslips/my',
       ),
       headers: {
         'Authorization':

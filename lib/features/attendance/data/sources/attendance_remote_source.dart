@@ -2,12 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 import '../models/attendance_record_model.dart';
 
 class AttendanceRemoteSource {
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const AttendanceRemoteSource({
@@ -27,7 +26,7 @@ class AttendanceRemoteSource {
     }
 
     final uri = Uri.parse(
-      '$baseUrl/attendances/my',
+      '${ApiConfig.baseUrl}/attendances/my',
     ).replace(
       queryParameters: month != null && year != null
           ? {

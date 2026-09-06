@@ -2,15 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 import '../models/attendance_summary_model.dart';
 import '../models/attendance_log_model.dart';
 import '../models/announcement_model.dart';
 
 class HomeRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const HomeRemoteSource({
@@ -31,7 +29,7 @@ class HomeRemoteSource {
 
     final response = await http.get(
       Uri.parse(
-        '$baseUrl/dashboard/me',
+        '${ApiConfig.baseUrl}/dashboard/me',
       ),
       headers: {
         'Authorization':
@@ -72,7 +70,7 @@ class HomeRemoteSource {
 
     final response = await http.get(
       Uri.parse(
-        '$baseUrl/attendances/my',
+        '${ApiConfig.baseUrl}/attendances/my',
       ),
       headers: {
         'Authorization':
@@ -119,7 +117,7 @@ class HomeRemoteSource {
 
     final response = await http.get(
       Uri.parse(
-        '$baseUrl/announcements/published',
+        '${ApiConfig.baseUrl}/announcements/published',
       ),
       headers: {
         'Authorization':

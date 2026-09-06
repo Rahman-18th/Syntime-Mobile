@@ -2,13 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 import '../models/clock_status_model.dart';
 
 class ClockRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const ClockRemoteSource({
@@ -35,7 +33,7 @@ class ClockRemoteSource {
 
     final response = await http.get(
       Uri.parse(
-        '$baseUrl/attendances/clock-status',
+        '${ApiConfig.baseUrl}/attendances/clock-status',
       ),
       headers: {
         'Authorization': 'Bearer $token',
@@ -71,7 +69,7 @@ class ClockRemoteSource {
 
     final response = await http.post(
       Uri.parse(
-        '$baseUrl/attendances/clock-in',
+        '${ApiConfig.baseUrl}/attendances/clock-in',
       ),
       headers: {
         'Authorization': 'Bearer $token',
@@ -103,7 +101,7 @@ class ClockRemoteSource {
 
     final response = await http.patch(
       Uri.parse(
-        '$baseUrl/attendances/clock-out',
+        '${ApiConfig.baseUrl}/attendances/clock-out',
       ),
       headers: {
         'Authorization': 'Bearer $token',

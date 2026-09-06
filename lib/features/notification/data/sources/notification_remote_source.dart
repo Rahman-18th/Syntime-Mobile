@@ -2,14 +2,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 
 import '../models/notification_model.dart';
 
 class NotificationRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const NotificationRemoteSource({
@@ -39,7 +37,7 @@ class NotificationRemoteSource {
     final response =
     await http.get(
       Uri.parse(
-        '$baseUrl/notifications/my',
+        '${ApiConfig.baseUrl}/notifications/my',
       ),
       headers: {
         'Authorization':
@@ -81,7 +79,7 @@ class NotificationRemoteSource {
     final response =
     await http.patch(
       Uri.parse(
-        '$baseUrl/notifications/'
+        '${ApiConfig.baseUrl}/notifications/'
             '$notificationId/read',
       ),
       headers: {

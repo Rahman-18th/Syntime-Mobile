@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../../../auth/data/sources/auth_local_source.dart';
 
 import '../models/request_history_model.dart';
@@ -10,9 +11,6 @@ import '../models/request_summary_model.dart';
 import 'package:flutter/foundation.dart';
 
 class RequestRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   final AuthLocalSource authLocalSource;
 
   const RequestRemoteSource({
@@ -40,7 +38,7 @@ class RequestRemoteSource {
 
     final response = await http.get(
       Uri.parse(
-        '$baseUrl/requests/my',
+        '${ApiConfig.baseUrl}/requests/my',
       ),
       headers: {
         'Authorization':
@@ -81,7 +79,7 @@ class RequestRemoteSource {
     await Future.wait([
       http.get(
         Uri.parse(
-          '$baseUrl/profile/me',
+          '${ApiConfig.baseUrl}/profile/me',
         ),
         headers: {
           'Authorization':
@@ -92,7 +90,7 @@ class RequestRemoteSource {
       ),
       http.get(
         Uri.parse(
-          '$baseUrl/requests/my',
+          '${ApiConfig.baseUrl}/requests/my',
         ),
         headers: {
           'Authorization':
@@ -225,7 +223,7 @@ class RequestRemoteSource {
 
     final response = await http.post(
       Uri.parse(
-        '$baseUrl/requests',
+        '${ApiConfig.baseUrl}/requests',
       ),
       headers: {
         'Authorization':
@@ -280,7 +278,7 @@ class RequestRemoteSource {
     http.MultipartRequest(
       'POST',
       Uri.parse(
-        '$baseUrl/requests/$requestId/attachments',
+        '${ApiConfig.baseUrl}/requests/$requestId/attachments',
       ),
     );
 

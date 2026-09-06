@@ -2,12 +2,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/config/api_config.dart';
 import '../models/auth_user_model.dart';
 
 class AuthRemoteSource {
-  static const String baseUrl =
-      'http://10.0.2.2:5000/api';
-
   const AuthRemoteSource();
 
   Future<AuthUserModel> login({
@@ -16,7 +14,7 @@ class AuthRemoteSource {
   }) async {
     final response = await http.post(
       Uri.parse(
-        '$baseUrl/auth/login',
+        '${ApiConfig.baseUrl}/auth/login',
       ),
       headers: {
         'Content-Type':
