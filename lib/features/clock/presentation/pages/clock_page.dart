@@ -28,6 +28,7 @@ class _ClockPageState extends State<ClockPage> {
 
   Position? currentPosition;
   Uint8List? selfieBytes;
+  String? selfiePath;
 
   bool isLoadingLocation = false;
   bool isLoadingStatus = true;
@@ -128,6 +129,7 @@ class _ClockPageState extends State<ClockPage> {
 
     setState(() {
       selfieBytes = bytes;
+      selfiePath = image.path;
     });
   }
 
@@ -154,6 +156,13 @@ class _ClockPageState extends State<ClockPage> {
       return;
     }
 
+    if (position.isMocked) {
+      _showMessage(
+        'Mock location / Fake GPS detected. Please disable it before submitting attendance.',
+      );
+      return;
+    }
+
     if (!isInsideRadius) {
       _showMessage(
         'You are outside the allowed office radius.',
@@ -161,7 +170,7 @@ class _ClockPageState extends State<ClockPage> {
       return;
     }
 
-    if (selfieBytes == null) {
+    if (selfieBytes == null || selfiePath == null) {
       _showMessage(
         'Please take a selfie before submitting attendance.',
       );
@@ -173,12 +182,17 @@ class _ClockPageState extends State<ClockPage> {
     });
 
     try {
+      final deviceId = await _repository.getDeviceId();
+
       if (!status.hasCheckedIn) {
         await _repository.clockIn(
           latitude:
               position.latitude,
           longitude:
               position.longitude,
+          selfiePath: selfiePath!,
+          isMocked: position.isMocked,
+          deviceId: deviceId,
         );
 
         if (!mounted) return;
@@ -192,6 +206,9 @@ class _ClockPageState extends State<ClockPage> {
               position.latitude,
           longitude:
               position.longitude,
+          selfiePath: selfiePath!,
+          isMocked: position.isMocked,
+          deviceId: deviceId,
         );
 
         if (!mounted) return;
@@ -203,6 +220,7 @@ class _ClockPageState extends State<ClockPage> {
 
       setState(() {
         selfieBytes = null;
+        selfiePath = null;
       });
 
       await _loadClockData();

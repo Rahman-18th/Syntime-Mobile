@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -7,6 +9,9 @@ import '../../../auth/data/sources/auth_local_source.dart';
 import '../models/clock_status_model.dart';
 
 class ClockRemoteSource {
+  static const Duration _requestTimeout = Duration(seconds: 15);
+  static const Duration _uploadTimeout = Duration(seconds: 30);
+
   final AuthLocalSource authLocalSource;
 
   const ClockRemoteSource({
@@ -31,19 +36,24 @@ class ClockRemoteSource {
   getClockStatus() async {
     final token = await _getToken();
 
-    final response = await http.get(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/attendances/clock-status',
-      ),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type':
-        'application/json',
-      },
+    final response = await _runWithNetworkHandling(
+      () => http
+          .get(
+            Uri.parse(
+              '${ApiConfig.baseUrl}/attendances/clock-status',
+            ),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(_requestTimeout),
     );
 
-    final Map<String, dynamic> body =
-    jsonDecode(response.body);
+    final body = _safeDecodeJson(
+      response.body,
+      response.statusCode,
+    );
 
     if (response.statusCode != 200) {
       throw Exception(
@@ -64,64 +74,151 @@ class ClockRemoteSource {
   Future<void> clockIn({
     required double latitude,
     required double longitude,
+    required String selfiePath,
+    required bool isMocked,
+    required String deviceId,
   }) async {
-    final token = await _getToken();
-
-    final response = await http.post(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/attendances/clock-in',
-      ),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type':
-        'application/json',
-      },
-      body: jsonEncode({
-        'latitude': latitude,
-        'longitude': longitude,
-      }),
+    await _submitAttendanceMultipart(
+      method: 'POST',
+      path: '/attendances/clock-in',
+      expectedStatusCode: 201,
+      defaultErrorMessage: 'Clock in failed. Please try again.',
+      latitude: latitude,
+      longitude: longitude,
+      selfiePath: selfiePath,
+      isMocked: isMocked,
+      deviceId: deviceId,
     );
-
-    final Map<String, dynamic> body =
-    jsonDecode(response.body);
-
-    if (response.statusCode != 201) {
-      throw Exception(
-        body['message'] ??
-            'Clock in failed',
-      );
-    }
   }
 
   Future<void> clockOut({
     required double latitude,
     required double longitude,
+    required String selfiePath,
+    required bool isMocked,
+    required String deviceId,
+  }) async {
+    await _submitAttendanceMultipart(
+      method: 'PATCH',
+      path: '/attendances/clock-out',
+      expectedStatusCode: 200,
+      defaultErrorMessage: 'Clock out failed. Please try again.',
+      latitude: latitude,
+      longitude: longitude,
+      selfiePath: selfiePath,
+      isMocked: isMocked,
+      deviceId: deviceId,
+    );
+  }
+
+  Future<void> _submitAttendanceMultipart({
+    required String method,
+    required String path,
+    required int expectedStatusCode,
+    required String defaultErrorMessage,
+    required double latitude,
+    required double longitude,
+    required String selfiePath,
+    required bool isMocked,
+    required String deviceId,
   }) async {
     final token = await _getToken();
 
-    final response = await http.patch(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/attendances/clock-out',
-      ),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type':
-        'application/json',
-      },
-      body: jsonEncode({
-        'latitude': latitude,
-        'longitude': longitude,
-      }),
+    final file = File(selfiePath);
+    if (!await file.exists()) {
+      throw Exception(
+        'Selfie photo was not found. Please retake your selfie.',
+      );
+    }
+
+    final request = http.MultipartRequest(
+      method,
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+    )
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['latitude'] = latitude.toString()
+      ..fields['longitude'] = longitude.toString()
+      ..fields['isMocked'] = isMocked.toString()
+      ..fields['deviceId'] = deviceId;
+
+    request.files.add(
+      await http.MultipartFile.fromPath('selfie', selfiePath),
     );
 
-    final Map<String, dynamic> body =
-    jsonDecode(response.body);
+    final response = await _runWithNetworkHandling(() async {
+      final streamed = await request.send().timeout(_uploadTimeout);
+      return http.Response.fromStream(streamed).timeout(_uploadTimeout);
+    });
 
-    if (response.statusCode != 200) {
+    if (response.statusCode == expectedStatusCode) {
+      return;
+    }
+
+    if (response.statusCode == 401) {
       throw Exception(
-        body['message'] ??
-            'Clock out failed',
+        'Your session has expired. Please sign in again.',
       );
+    }
+
+    final body = _tryDecodeJson(response.body);
+    final serverMessage = body?['message']?.toString().trim();
+
+    if (serverMessage != null && serverMessage.isNotEmpty) {
+      throw Exception(serverMessage);
+    }
+
+    throw Exception(
+      '$defaultErrorMessage (HTTP ${response.statusCode})',
+    );
+  }
+
+  Future<http.Response> _runWithNetworkHandling(
+    Future<http.Response> Function() requestFn,
+  ) async {
+    try {
+      return await requestFn();
+    } on TimeoutException {
+      throw Exception(
+        'Connection timed out. Please check your internet connection and try again.',
+      );
+    } on SocketException {
+      throw Exception(
+        'No internet connection. Please check your network and try again.',
+      );
+    } on http.ClientException {
+      throw Exception(
+        'Unable to reach the server. Please try again later.',
+      );
+    }
+  }
+
+  Map<String, dynamic> _safeDecodeJson(
+    String rawBody,
+    int statusCode,
+  ) {
+    final decoded = _tryDecodeJson(rawBody);
+    if (decoded == null) {
+      throw Exception(
+        'Server returned an unexpected response (HTTP $statusCode). Please try again.',
+      );
+    }
+    return decoded;
+  }
+
+  Map<String, dynamic>? _tryDecodeJson(String rawBody) {
+    final trimmed = rawBody.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return null;
+    } on FormatException {
+      return null;
     }
   }
 }

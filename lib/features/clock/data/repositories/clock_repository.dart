@@ -1,14 +1,21 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../models/clock_status_model.dart';
 import '../sources/clock_remote_source.dart';
 
 class ClockRepository {
+  static const _deviceIdKey = 'attendance_device_id';
+
   final ClockRemoteSource source;
+  final FlutterSecureStorage storage;
 
   const ClockRepository({
-    this.source =
-    const ClockRemoteSource(),
+    this.source = const ClockRemoteSource(),
+    this.storage = const FlutterSecureStorage(),
   });
 
   Future<ClockStatusModel>
@@ -19,21 +26,50 @@ class ClockRepository {
   Future<void> clockIn({
     required double latitude,
     required double longitude,
+    required String selfiePath,
+    required bool isMocked,
+    required String deviceId,
   }) {
     return source.clockIn(
       latitude: latitude,
       longitude: longitude,
+      selfiePath: selfiePath,
+      isMocked: isMocked,
+      deviceId: deviceId,
     );
   }
 
   Future<void> clockOut({
     required double latitude,
     required double longitude,
+    required String selfiePath,
+    required bool isMocked,
+    required String deviceId,
   }) {
     return source.clockOut(
       latitude: latitude,
       longitude: longitude,
+      selfiePath: selfiePath,
+      isMocked: isMocked,
+      deviceId: deviceId,
     );
+  }
+
+  Future<String> getDeviceId() async {
+    final existing = await storage.read(key: _deviceIdKey);
+    if (existing != null && existing.trim().isNotEmpty) {
+      return existing;
+    }
+
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    final hex = bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final generated = '${Platform.operatingSystem}-$hex';
+
+    await storage.write(key: _deviceIdKey, value: generated);
+    return generated;
   }
 
   Future<Position>
