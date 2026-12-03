@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_client.dart';
 import 'app_router.dart';
 import 'app_routes.dart';
 import 'app_theme.dart';
@@ -10,6 +11,7 @@ class SynTimeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: ApiClient.navigatorKey,
       title: 'SynTime',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
