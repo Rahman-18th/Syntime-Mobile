@@ -3,10 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/clock_status_model.dart';
 import '../../data/repositories/clock_repository.dart';
 import '../widgets/clock_page_widgets.dart';
@@ -26,14 +27,10 @@ class ClockPage extends StatefulWidget {
 }
 
 class _ClockPageState extends State<ClockPage> {
-  final ClockRepository _repository =
-      const ClockRepository();
-
-  final ImagePicker _imagePicker =
-      ImagePicker();
+  final ClockRepository _repository = const ClockRepository();
+  final ImagePicker _imagePicker = ImagePicker();
 
   ClockStatusModel? _status;
-
   Position? currentPosition;
   Uint8List? selfieBytes;
   String? selfiePath;
@@ -42,6 +39,7 @@ class _ClockPageState extends State<ClockPage> {
   bool isLoadingStatus = true;
   bool isSubmitting = false;
   bool _hasLoadedInitial = false;
+  int _selectedVerifyTab = 0;
 
   String? locationError;
   String? statusError;
@@ -73,8 +71,7 @@ class _ClockPageState extends State<ClockPage> {
     });
 
     try {
-      final status =
-          await _repository.getClockStatus();
+      final status = await _repository.getClockStatus();
 
       if (!mounted) return;
 
@@ -88,13 +85,7 @@ class _ClockPageState extends State<ClockPage> {
       if (!mounted) return;
 
       setState(() {
-        statusError = error
-            .toString()
-            .replaceFirst(
-              'Exception: ',
-              '',
-            );
-
+        statusError = error.toString().replaceFirst('Exception: ', '');
         isLoadingStatus = false;
       });
     }
@@ -107,9 +98,7 @@ class _ClockPageState extends State<ClockPage> {
     });
 
     try {
-      final position =
-          await _repository
-              .getCurrentPosition();
+      final position = await _repository.getCurrentPosition();
 
       if (!mounted) return;
 
@@ -124,31 +113,22 @@ class _ClockPageState extends State<ClockPage> {
       if (!mounted) return;
 
       setState(() {
-        locationError = error
-            .toString()
-            .replaceAll(
-              'Exception: ',
-              '',
-            );
-
+        locationError = error.toString().replaceAll('Exception: ', '');
         isLoadingLocation = false;
       });
     }
   }
 
   Future<void> _takeSelfie() async {
-    final image =
-        await _imagePicker.pickImage(
+    final image = await _imagePicker.pickImage(
       source: ImageSource.camera,
       imageQuality: 80,
-      preferredCameraDevice:
-          CameraDevice.front,
+      preferredCameraDevice: CameraDevice.front,
     );
 
     if (image == null) return;
 
-    final bytes =
-        await image.readAsBytes();
+    final bytes = await image.readAsBytes();
 
     if (!mounted) return;
 
@@ -165,19 +145,14 @@ class _ClockPageState extends State<ClockPage> {
     if (isSubmitting) return;
 
     if (status.hasCheckedOut) {
-      _showMessage(
-        'Attendance already completed.',
-      );
+      _showMessage('Attendance already completed.');
       return;
     }
 
-    final position =
-        currentPosition;
+    final position = currentPosition;
 
     if (position == null) {
-      _showMessage(
-        'Please enable and verify your location first.',
-      );
+      _showMessage('Please enable and verify your location first.');
       return;
     }
 
@@ -189,16 +164,12 @@ class _ClockPageState extends State<ClockPage> {
     }
 
     if (!isInsideRadius) {
-      _showMessage(
-        'You are outside the allowed office radius.',
-      );
+      _showMessage('You are outside the allowed office radius.');
       return;
     }
 
     if (selfieBytes == null || selfiePath == null) {
-      _showMessage(
-        'Please take a selfie before submitting attendance.',
-      );
+      _showMessage('Please take a selfie before submitting attendance.');
       return;
     }
 
@@ -211,36 +182,26 @@ class _ClockPageState extends State<ClockPage> {
 
       if (!status.hasCheckedIn) {
         await _repository.clockIn(
-          latitude:
-              position.latitude,
-          longitude:
-              position.longitude,
+          latitude: position.latitude,
+          longitude: position.longitude,
           selfiePath: selfiePath!,
           isMocked: position.isMocked,
           deviceId: deviceId,
         );
 
         if (!mounted) return;
-
-        _showMessage(
-          'Clock in successful.',
-        );
+        _showMessage('Clock in successful.');
       } else {
         await _repository.clockOut(
-          latitude:
-              position.latitude,
-          longitude:
-              position.longitude,
+          latitude: position.latitude,
+          longitude: position.longitude,
           selfiePath: selfiePath!,
           isMocked: position.isMocked,
           deviceId: deviceId,
         );
 
         if (!mounted) return;
-
-        _showMessage(
-          'Clock out successful.',
-        );
+        _showMessage('Clock out successful.');
       }
 
       setState(() {
@@ -249,19 +210,10 @@ class _ClockPageState extends State<ClockPage> {
       });
 
       widget.onAttendanceChanged?.call();
-
       await _loadClockData();
     } catch (error) {
       if (!mounted) return;
-
-      final message =
-          error
-              .toString()
-              .replaceFirst(
-                'Exception: ',
-                '',
-              );
-
+      final message = error.toString().replaceFirst('Exception: ', '');
       _showMessage(message);
     } finally {
       if (mounted) {
@@ -272,77 +224,52 @@ class _ClockPageState extends State<ClockPage> {
     }
   }
 
-  void _showMessage(
-    String message,
-  ) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        behavior:
-            SnackBarBehavior.floating,
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
-  double _distanceFromOffice(
-    ClockStatusModel status,
-  ) {
-    final position =
-        currentPosition;
+  double _distanceFromOffice(ClockStatusModel status) {
+    final position = currentPosition;
 
     if (position == null || !status.hasOfficeLocation) {
       return 0;
     }
 
-    return _repository
-        .calculateDistanceMeters(
-      startLatitude:
-          position.latitude,
-      startLongitude:
-          position.longitude,
-      endLatitude:
-          status.officeLatitude!,
-      endLongitude:
-          status.officeLongitude!,
+    return _repository.calculateDistanceMeters(
+      startLatitude: position.latitude,
+      startLongitude: position.longitude,
+      endLatitude: status.officeLatitude!,
+      endLongitude: status.officeLongitude!,
     );
   }
 
-  String _attendanceRequirementText({
+  String _heroGuidanceText({
     required ClockStatusModel status,
     required bool isInsideRadius,
     required bool canSubmitAttendance,
   }) {
     if (status.hasCheckedOut) {
-      return '';
+      return 'Today attendance has been recorded';
     }
 
     if (canSubmitAttendance) {
-      return '';
+      return 'All checks verified • Tap circle to ${!status.hasCheckedIn ? 'Clock In' : 'Clock Out'}';
     }
 
-    if (!status.hasOfficeLocation) {
-      return 'Office GPS coordinates are not configured. Contact HR.';
+    if (currentPosition != null && currentPosition!.isMocked) {
+      return 'Disable Fake GPS to enable attendance';
     }
 
-    if (currentPosition == null) {
-      return 'Verify your location first.';
+    if (isInsideRadius && selfieBytes == null) {
+      return 'Step 2: Capture a selfie to continue';
     }
 
-    if (currentPosition!.isMocked) {
-      return 'Disable Mock Location / Fake GPS to submit attendance.';
-    }
-
-    if (!isInsideRadius) {
-      return 'You must be inside office radius.';
-    }
-
-    if (selfieBytes == null) {
-      return 'Take a selfie to enable '
-          '${!status.hasCheckedIn ? 'Clock In' : 'Clock Out'}.';
-    }
-
-    return '';
+    return 'Complete both verification steps below';
   }
 
   @override
@@ -352,41 +279,10 @@ class _ClockPageState extends State<ClockPage> {
     }
 
     if (statusError != null) {
-      return Center(
-        child: Padding(
-          padding:
-              const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize:
-                MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons
-                    .error_outline_rounded,
-                size: 48,
-                color:
-                    AppColors.danger,
-              ),
-              const SizedBox(
-                height: 12,
-              ),
-              Text(
-                statusError!,
-                textAlign:
-                    TextAlign.center,
-              ),
-              const SizedBox(
-                height: 16,
-              ),
-              FilledButton(
-                onPressed:
-                    _loadClockData,
-                child:
-                    const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorState(
+        message: statusError!,
+        retryLabel: AppL10n.t(context, 'retry'),
+        onRetry: _loadClockData,
       );
     }
 
@@ -397,200 +293,151 @@ class _ClockPageState extends State<ClockPage> {
       status.officeLongitude ?? 0,
     );
 
-    final userPoint =
-        currentPosition == null
-            ? null
-            : LatLng(
-                currentPosition!
-                    .latitude,
-                currentPosition!
-                    .longitude,
-              );
+    final userPoint = currentPosition == null
+        ? null
+        : LatLng(
+            currentPosition!.latitude,
+            currentPosition!.longitude,
+          );
 
-    final distanceMeters =
-        _distanceFromOffice(status);
+    final distanceMeters = _distanceFromOffice(status);
 
-    final isInsideRadius =
+    final isInsideRadius = status.hasOfficeLocation &&
+        currentPosition != null &&
+        !currentPosition!.isMocked &&
+        _repository.isInsideOfficeRadius(
+          distanceMeters: distanceMeters,
+          allowedRadiusMeters: status.allowedRadiusMeters,
+        );
+
+    final canSubmitAttendance = !status.hasCheckedOut &&
         status.hasOfficeLocation &&
-            currentPosition != null &&
-            !currentPosition!.isMocked &&
-            _repository
-                .isInsideOfficeRadius(
-              distanceMeters:
-                  distanceMeters,
-              allowedRadiusMeters:
-                  status
-                      .allowedRadiusMeters,
-            );
+        currentPosition != null &&
+        !currentPosition!.isMocked &&
+        isInsideRadius &&
+        selfieBytes != null &&
+        !isSubmitting;
 
-    final canSubmitAttendance =
-        !status.hasCheckedOut &&
-            status.hasOfficeLocation &&
-            currentPosition != null &&
-            !currentPosition!.isMocked &&
-            isInsideRadius &&
-            selfieBytes != null &&
-            !isSubmitting;
-
-    final requirementText =
-        _attendanceRequirementText(
+    final heroSubtitle = _heroGuidanceText(
       status: status,
-      isInsideRadius:
-          isInsideRadius,
-      canSubmitAttendance:
-          canSubmitAttendance,
+      isInsideRadius: isInsideRadius,
+      canSubmitAttendance: canSubmitAttendance,
     );
 
-    final buttonText =
-        status.hasCheckedOut
-            ? 'Attendance Completed'
-            : !status.hasCheckedIn
-                ? 'Clock In'
-                : 'Clock Out';
+    final buttonText = status.hasCheckedOut
+        ? 'Completed'
+        : !status.hasCheckedIn
+            ? 'Clock In'
+            : 'Clock Out';
+
+    final String locationChipLabel;
+    if (!status.hasOfficeLocation) {
+      locationChipLabel = 'No office GPS';
+    } else if (isLoadingLocation) {
+      locationChipLabel = 'Locating GPS...';
+    } else if (currentPosition == null) {
+      locationChipLabel = '1. GPS needed';
+    } else if (currentPosition!.isMocked) {
+      locationChipLabel = '1. Fake GPS';
+    } else if (isInsideRadius) {
+      locationChipLabel = '1. Inside (${formatClockDistance(distanceMeters)})';
+    } else {
+      locationChipLabel = '1. Outside (${formatClockDistance(distanceMeters)})';
+    }
 
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: _loadClockData,
       child: SingleChildScrollView(
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        padding:
-            const EdgeInsets.fromLTRB(
-          12,
-          18,
-          12,
-          120,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          AppSpacing.navClearance,
         ),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const ClockPageTitle(),
-
-            const SizedBox(
-              height: 22,
-            ),
-
-            ClockStatusCard(
+            ClockPageHeader(status: status),
+            const SizedBox(height: 18),
+            ClockCircularHeroAction(
               status: status,
-              attendanceStatus:
-                  status.attendanceStatus,
-              hasCheckedIn:
-                  status.hasCheckedIn,
-              hasCheckedOut:
-                  status.hasCheckedOut,
-              checkInTime:
-                  status.checkInTime,
-              checkOutTime:
-                  status.checkOutTime,
-              totalHoursText:
-                  status.totalHours,
+              canSubmit: canSubmitAttendance,
+              isSubmitting: isSubmitting,
+              buttonText: buttonText,
+              statusSubtitle: heroSubtitle,
+              isSubtitleWarning: !status.hasCheckedOut && !canSubmitAttendance,
+              onTap: () {
+                if (status.hasCheckedOut) {
+                  _showMessage('Attendance already completed.');
+                  return;
+                }
+                if (canSubmitAttendance) {
+                  _submitClock(
+                    status: status,
+                    isInsideRadius: isInsideRadius,
+                  );
+                  return;
+                }
+                if (isInsideRadius && selfieBytes == null) {
+                  setState(() => _selectedVerifyTab = 1);
+                  _takeSelfie();
+                  return;
+                }
+                setState(() => _selectedVerifyTab = 0);
+                _submitClock(
+                  status: status,
+                  isInsideRadius: isInsideRadius,
+                );
+              },
             ),
-
-            const SizedBox(
-              height: 12,
+            const SizedBox(height: 16),
+            ClockReadinessChips(
+              isLocationReady: isInsideRadius,
+              isLoadingLocation: isLoadingLocation,
+              locationLabel: locationChipLabel,
+              isSelfieReady: selfieBytes != null,
+              onLocationTap: () => setState(() => _selectedVerifyTab = 0),
+              onSelfieTap: () {
+                setState(() => _selectedVerifyTab = 1);
+                if (selfieBytes == null) {
+                  _takeSelfie();
+                }
+              },
             ),
-
-            ClockLocationMapCard(
-              status: status,
-              officePoint:
-                  officePoint,
-              userPoint: userPoint,
-              isLoadingLocation:
-                  isLoadingLocation,
-              locationError:
-                  locationError,
-              distanceMeters:
-                  distanceMeters,
-              isInsideRadius:
-                  isInsideRadius,
-              onRefreshLocation:
-                  _loadCurrentLocation,
+            const SizedBox(height: 14),
+            ClockSummaryStrip(
+              checkInTime: status.checkInTime,
+              checkOutTime: status.checkOutTime,
+              totalHours: status.totalHours,
             ),
-
-            const SizedBox(
-              height: 8,
+            const SizedBox(height: 18),
+            ClockVerificationTabBar(
+              selectedIndex: _selectedVerifyTab,
+              isLocationReady: isInsideRadius,
+              isSelfieReady: selfieBytes != null,
+              onChanged: (index) => setState(() => _selectedVerifyTab = index),
             ),
-
-            ClockSelfieCard(
-              selfieBytes:
-                  selfieBytes,
-              onTakeSelfie:
-                  _takeSelfie,
-            ),
-
-            const SizedBox(
-              height: 22,
-            ),
-
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.border,
-                  disabledForegroundColor: AppColors.textSoft,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                ),
-                onPressed: canSubmitAttendance
-                    ? () {
-                        _submitClock(
-                          status: status,
-                          isInsideRadius: isInsideRadius,
-                        );
-                      }
-                    : null,
-                icon: isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Icon(
-                        !status.hasCheckedIn
-                            ? Icons.login_rounded
-                            : Icons.logout_rounded,
-                      ),
-                label: Text(
-                  isSubmitting ? 'Submitting...' : buttonText,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+            const SizedBox(height: 14),
+            if (_selectedVerifyTab == 0)
+              ClockLocationMapCard(
+                status: status,
+                officePoint: officePoint,
+                userPoint: userPoint,
+                isLoadingLocation: isLoadingLocation,
+                locationError: locationError,
+                distanceMeters: distanceMeters,
+                onRefreshLocation: _loadCurrentLocation,
+              )
+            else
+              ClockSelfieCard(
+                selfieBytes: selfieBytes,
+                onTakeSelfie: _takeSelfie,
               ),
-            ),
-
-            if (requirementText
-                .isNotEmpty) ...[
-              const SizedBox(
-                height: 10,
-              ),
-              Center(
-                child: Text(
-                  requirementText,
-                  textAlign:
-                      TextAlign.center,
-                  style:
-                      const TextStyle(
-                    color:
-                        AppColors.textSoft,
-                    fontSize: 12,
-                    fontWeight:
-                        FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
     );
   }
 }
-

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
@@ -29,6 +31,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   bool _isResending = false;
   int _resendSecondsLeft = 60;
   Timer? _resendTimer;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -83,19 +86,24 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     if (_isVerifying) return;
 
     if (_email.isEmpty) {
-      _showMessage('Email session missing. Please request a new code.');
+      setState(() {
+        _errorMessage = 'Email session missing. Please request a new code.';
+      });
       return;
     }
 
     final code = controllers.map((controller) => controller.text.trim()).join();
 
     if (code.length < _otpLength) {
-      _showMessage('Please enter the 6-digit verification code.');
+      setState(() {
+        _errorMessage = 'Please enter the 6-digit verification code.';
+      });
       return;
     }
 
     setState(() {
       _isVerifying = true;
+      _errorMessage = null;
     });
 
     try {
@@ -112,7 +120,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
       );
     } catch (error) {
       if (!mounted) return;
-      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -129,6 +139,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
 
     setState(() {
       _isResending = true;
+      _errorMessage = null;
     });
 
     try {
@@ -140,10 +151,17 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         controller.clear();
       }
       _startResendTimer();
-      _showMessage('A new 6-digit verification code has been sent.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A new 6-digit verification code has been sent.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
-      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -153,15 +171,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ModernAuthScaffold(
@@ -169,25 +178,26 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AuthBackButton(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          const AppAuthStepIndicator(currentStep: 2),
+          const SizedBox(height: 22),
           const AuthIllustrationBadge(
-            icon: Icons.mark_email_read_rounded,
+            icon: PhosphorIconsDuotone.envelopeOpen,
           ),
-          const SizedBox(height: 28),
-
+          const SizedBox(height: 24),
           AuthCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AuthPageTitle(
                   badgeText: 'Email Verification',
+                  badgeIcon: PhosphorIconsDuotone.envelopeSimple,
                   title: 'Enter verification code',
                   subtitle: _email.isNotEmpty
                       ? 'Enter the 6-digit code sent to $_email. Valid for 5 minutes.'
                       : 'We have sent a 6-digit verification code to your email address.',
                 ),
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(
@@ -200,10 +210,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                         child: _OtpBox(
                           controller: controllers[index],
                           onChanged: (value) {
+                            if (_errorMessage != null) {
+                              setState(() => _errorMessage = null);
+                            }
                             if (value.isNotEmpty && index < _otpLength - 1) {
                               FocusScope.of(context).nextFocus();
                             }
-
                             if (value.isEmpty && index > 0) {
                               FocusScope.of(context).previousFocus();
                             }
@@ -213,37 +225,45 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 24),
-
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  AuthInlineErrorBanner(
+                    message: _errorMessage!,
+                    onDismiss: () => setState(() => _errorMessage = null),
+                  ),
+                ],
+                const SizedBox(height: 22),
                 PrimaryGradientButton(
                   text: _isVerifying ? 'Verifying...' : 'Verify Code',
-                  icon: Icons.verified_rounded,
-                  onPressed: () {
-                    if (!_isVerifying) {
-                      _verifyCode();
-                    }
-                  },
+                  icon: PhosphorIconsDuotone.sealCheck,
+                  isLoading: _isVerifying,
+                  onPressed: _verifyCode,
                 ),
-
-                const SizedBox(height: 18),
-
+                const SizedBox(height: 14),
                 Center(
-                  child: TextButton(
+                  child: TextButton.icon(
                     onPressed:
-                        (_resendSecondsLeft > 0 || _isResending) ? null : _resendCode,
-                    child: Text(
+                        (_resendSecondsLeft > 0 || _isResending)
+                            ? null
+                            : _resendCode,
+                    icon: PhosphorIcon(
+                      PhosphorIconsDuotone.arrowsClockwise,
+                      size: 16,
+                      color: (_resendSecondsLeft > 0 || _isResending)
+                          ? AppColors.textMuted
+                          : AppColors.primaryDark,
+                    ),
+                    label: Text(
                       _isResending
                           ? 'Sending...'
                           : _resendSecondsLeft > 0
                               ? 'Resend Code (${_resendSecondsLeft}s)'
                               : 'Resend Code',
-                      style: TextStyle(
+                      style: AppTypography.bodyBold(
                         color: (_resendSecondsLeft > 0 || _isResending)
                             ? AppColors.textMuted
                             : AppColors.primaryDark,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      ).copyWith(fontSize: 13),
                     ),
                   ),
                 ),
@@ -278,27 +298,21 @@ class _OtpBox extends StatelessWidget {
           FilteringTextInputFormatter.digitsOnly,
         ],
         onChanged: onChanged,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w900,
-          color: AppColors.textDark,
-        ),
+        style: AppTypography.tabular(size: 20, weight: FontWeight.w800),
         decoration: InputDecoration(
           counterText: '',
           contentPadding: EdgeInsets.zero,
           filled: true,
-          fillColor: AppColors.background,
+          fillColor: AppColors.surface,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(
-              color: AppColors.border.withValues(alpha: 0.85),
-            ),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(
               color: AppColors.primary,
-              width: 1.5,
+              width: 1.6,
             ),
           ),
           border: OutlineInputBorder(

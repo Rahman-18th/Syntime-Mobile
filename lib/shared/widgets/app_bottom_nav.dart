@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../core/constants/app_colors.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_design_system.dart';
+import 'app_design_widgets.dart';
 
+/// Floating Liquid Glass navigation dock with consistent center Clock icon on every tab.
 class AppBottomNav extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
@@ -18,55 +21,54 @@ class AppBottomNav extends StatelessWidget {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + (bottomPadding > 0 ? bottomPadding * 0.5 : 0)),
-      child: Container(
-        height: 68,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: AppColors.border),
-          boxShadow: AppShadows.floatingNav,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _navItem(
-                index: 0,
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
-                label: AppL10n.t(context, 'nav_home'),
+      padding: EdgeInsets.fromLTRB(
+        14,
+        0,
+        14,
+        12 + (bottomPadding > 0 ? bottomPadding * 0.5 : 0),
+      ),
+      child: GlassCard(
+        variant: GlassCardVariant.navPill,
+        borderRadius: AppRadius.pill,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: SizedBox(
+          height: 58,
+          child: Row(
+            children: [
+              Expanded(
+                child: _navItem(
+                  index: 0,
+                  icon: PhosphorIconsDuotone.house,
+                  label: AppL10n.t(context, 'nav_home'),
+                ),
               ),
-            ),
-            Expanded(
-              child: _navItem(
-                index: 1,
-                icon: Icons.fact_check_outlined,
-                activeIcon: Icons.fact_check_rounded,
-                label: AppL10n.t(context, 'nav_attendance'),
+              Expanded(
+                child: _navItem(
+                  index: 1,
+                  icon: PhosphorIconsDuotone.calendarCheck,
+                  label: AppL10n.t(context, 'nav_attendance'),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _clockButton(),
-            ),
-            Expanded(
-              child: _navItem(
-                index: 3,
-                icon: Icons.assignment_outlined,
-                activeIcon: Icons.assignment_rounded,
-                label: AppL10n.t(context, 'nav_request'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _clockButton(),
               ),
-            ),
-            Expanded(
-              child: _navItem(
-                index: 4,
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
-                label: AppL10n.t(context, 'nav_profile'),
+              Expanded(
+                child: _navItem(
+                  index: 3,
+                  icon: PhosphorIconsDuotone.paperPlaneTilt,
+                  label: AppL10n.t(context, 'nav_request'),
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: _navItem(
+                  index: 4,
+                  icon: PhosphorIconsDuotone.userCircle,
+                  label: AppL10n.t(context, 'nav_profile'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -74,8 +76,7 @@ class AppBottomNav extends StatelessWidget {
 
   Widget _navItem({
     required int index,
-    required IconData icon,
-    required IconData activeIcon,
+    required PhosphorDuotoneIconData icon,
     required String label,
   }) {
     final bool isActive = selectedIndex == index;
@@ -86,19 +87,24 @@ class AppBottomNav extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        constraints: const BoxConstraints(minHeight: 48),
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         decoration: BoxDecoration(
           color: isActive ? AppColors.primaryLight : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: isActive
+              ? Border.all(color: AppColors.primary.withValues(alpha: 0.20))
+              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isActive ? activeIcon : icon,
+            PhosphorIcon(
+              icon,
               color: isActive ? AppColors.primaryDark : AppColors.textSoft,
               size: 21,
+              duotoneSecondaryOpacity: isActive ? 0.38 : 0.16,
             ),
             const SizedBox(height: 2),
             Padding(
@@ -108,10 +114,12 @@ class AppBottomNav extends StatelessWidget {
                 child: Text(
                   label,
                   maxLines: 1,
-                  style: TextStyle(
+                  style: AppTypography.caption(
+                    color:
+                        isActive ? AppColors.primaryDark : AppColors.textSoft,
+                  ).copyWith(
                     fontSize: 10,
-                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-                    color: isActive ? AppColors.primaryDark : AppColors.textSoft,
+                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
               ),
@@ -135,25 +143,30 @@ class AppBottomNav extends StatelessWidget {
           onTap: () => onItemSelected(2),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 50,
-            height: 50,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isActive
                     ? const [AppColors.primaryBright, AppColors.primary]
-                    : const [AppColors.primary, AppColors.primaryDark],
+                    : const [Color(0xFF10B981), AppColors.primaryDark],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: isActive ? 0.92 : 0.55),
+                width: isActive ? 2.2 : 1.4,
+              ),
               boxShadow: AppShadows.emeraldGlow,
             ),
-            child: Icon(
-              isActive
-                  ? Icons.access_time_filled_rounded
-                  : Icons.fingerprint_rounded,
-              color: Colors.white,
-              size: 25,
+            child: const Center(
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.fingerprint,
+                color: Colors.white,
+                size: 25,
+                duotoneSecondaryOpacity: 0.35,
+              ),
             ),
           ),
         ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/payslip_component_model.dart';
 import '../../data/models/payslip_model.dart';
 import '../../data/repositories/payslip_repository.dart';
@@ -10,13 +12,11 @@ class PayslipPage extends StatefulWidget {
   const PayslipPage({super.key});
 
   @override
-  State<PayslipPage> createState() =>
-      _PayslipPageState();
+  State<PayslipPage> createState() => _PayslipPageState();
 }
 
 class _PayslipPageState extends State<PayslipPage> {
-  final PayslipRepository _repository =
-  const PayslipRepository();
+  final PayslipRepository _repository = const PayslipRepository();
 
   List<PayslipModel> _payslips = [];
   int _selectedIndex = 0;
@@ -27,7 +27,6 @@ class _PayslipPageState extends State<PayslipPage> {
   @override
   void initState() {
     super.initState();
-
     _loadPayslip();
   }
 
@@ -38,8 +37,7 @@ class _PayslipPageState extends State<PayslipPage> {
     });
 
     try {
-      final payslips =
-      await _repository.getPayslips();
+      final payslips = await _repository.getPayslips();
 
       if (!mounted) return;
 
@@ -54,13 +52,7 @@ class _PayslipPageState extends State<PayslipPage> {
       if (!mounted) return;
 
       setState(() {
-        _error = error
-            .toString()
-            .replaceFirst(
-          'Exception: ',
-          '',
-        );
-
+        _error = error.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -69,12 +61,14 @@ class _PayslipPageState extends State<PayslipPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-      AppColors.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadPayslip,
-          child: _buildContent(),
+      backgroundColor: AppColors.background,
+      body: AppMeshBackground(
+        child: SafeArea(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _loadPayslip,
+            child: _buildContent(),
+          ),
         ),
       ),
     );
@@ -95,53 +89,13 @@ class _PayslipPageState extends State<PayslipPage> {
 
     if (_error != null) {
       return CustomScrollView(
-        physics:
-        const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverFillRemaining(
-            child: Center(
-              child: Padding(
-                padding:
-                const EdgeInsets.all(
-                  24,
-                ),
-                child: Column(
-                  mainAxisSize:
-                  MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons
-                          .error_outline_rounded,
-                      size: 48,
-                      color: AppColors
-                          .statusRejected,
-                    ),
-                    const SizedBox(
-                      height: 12,
-                    ),
-                    Text(
-                      _error!,
-                      textAlign:
-                      TextAlign.center,
-                    ),
-                    const SizedBox(
-                      height: 16,
-                    ),
-                    FilledButton.icon(
-                      onPressed:
-                      _loadPayslip,
-                      icon: const Icon(
-                        Icons
-                            .refresh_rounded,
-                      ),
-                      label:
-                      const Text(
-                        'Retry',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: ErrorState(
+              message: _error!,
+              retryLabel: AppL10n.t(context, 'retry'),
+              onRetry: _loadPayslip,
             ),
           ),
         ],
@@ -150,27 +104,21 @@ class _PayslipPageState extends State<PayslipPage> {
 
     if (_payslips.isEmpty) {
       return ListView(
-        physics:
-        const AlwaysScrollableScrollPhysics(),
-        padding:
-        const EdgeInsets.fromLTRB(
-          12,
-          16,
-          12,
-          32,
-        ),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: const [
           _PageHeader(
             title: 'Payslip',
-            subtitle:
-            'Monthly salary information',
+            subtitle: 'Monthly salary information',
           ),
-
-          SizedBox(
-            height: 100,
+          SizedBox(height: 60),
+          EmptyState(
+            icon: PhosphorIconsDuotone.receipt,
+            title: 'No payslip available',
+            subtitle: 'Published payslips will appear here.',
+            accentColor: AppColors.purple,
+            accentSoftColor: AppColors.purpleSoft,
           ),
-
-          _EmptyPayslipState(),
         ],
       );
     }
@@ -188,43 +136,18 @@ class _PayslipPageState extends State<PayslipPage> {
         .toList();
 
     return ListView(
-      physics:
-      const AlwaysScrollableScrollPhysics(),
-      padding:
-      const EdgeInsets.fromLTRB(
-        12,
-        16,
-        12,
-        32,
-      ),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         const _PageHeader(
           title: 'Payslip',
-          subtitle:
-          'Monthly salary information',
+          subtitle: 'Monthly salary information',
         ),
-
-        const SizedBox(
-          height: 22,
-        ),
-
-        _PayslipHeroCard(
-          payslip: payslip,
-        ),
-
-        const SizedBox(
-          height: 12,
-        ),
-
-        _PayslipBreakdownCard(
-          components:
-          payslip.components,
-        ),
-
-        const SizedBox(
-          height: 12,
-        ),
-
+        const SizedBox(height: 20),
+        _PayslipHeroCard(payslip: payslip),
+        const SizedBox(height: 14),
+        _PayslipBreakdownCard(components: payslip.components),
+        const SizedBox(height: 14),
         _HistoryCard(
           histories: allHistories,
           selectedPayslipId: payslip.id,
@@ -254,76 +177,39 @@ class _PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment:
-      CrossAxisAlignment.center,
       children: [
-        InkWell(
-          borderRadius:
-          BorderRadius.circular(999),
-          onTap: () =>
-              Navigator.of(context).pop(),
-          child: const Padding(
-            padding:
-            EdgeInsets.all(8),
-            child: Icon(
-              Icons.arrow_back_rounded,
-              color:
-              AppColors.textDark,
-              size: 26,
-            ),
-          ),
-        ),
-
-        const SizedBox(
-          width: 14,
-        ),
-
+        const AppGlassBackButton(),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textDark,
-                  fontSize: 22,
-                  fontWeight:
-                  FontWeight.w900,
-                  letterSpacing:
-                  -0.3,
-                ),
+                style: AppTypography.titleLarge(),
               ),
-
-              const SizedBox(
-                height: 4,
-              ),
-
+              const SizedBox(height: 2),
               Text(
                 subtitle,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textSoft,
-                  fontSize: 12,
-                  fontWeight:
-                  FontWeight.w700,
-                ),
+                style: AppTypography.caption(),
               ),
             ],
           ),
+        ),
+        const IconChip(
+          icon: PhosphorIconsDuotone.wallet,
+          color: AppColors.purple,
+          backgroundColor: AppColors.purpleSoft,
+          size: 42,
+          iconSize: 21,
+          borderRadius: 14,
         ),
       ],
     );
   }
 }
 
-class _PayslipHeroCard
-    extends StatelessWidget {
+class _PayslipHeroCard extends StatelessWidget {
   final PayslipModel payslip;
 
   const _PayslipHeroCard({
@@ -336,99 +222,60 @@ class _PayslipHeroCard
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF0E885E),
-            AppColors.primaryDark,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(AppRadius.hero),
         boxShadow: AppShadows.emeraldGlow,
       ),
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            payslip.month,
-            style:
-            const TextStyle(
-              color:
-              Colors.white70,
-              fontSize: 13,
-              fontWeight:
-              FontWeight.w700,
-            ),
-          ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
-          const Text(
-            'Take Home Pay',
-            style:
-            TextStyle(
-              color:
-              Colors.white,
-              fontSize: 16,
-              fontWeight:
-              FontWeight.w700,
-            ),
-          ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
-          Text(
-            _formatCurrency(
-              payslip.takeHomePay,
-            ),
-            style:
-            const TextStyle(
-              color:
-              Colors.white,
-              fontSize: 30,
-              fontWeight:
-              FontWeight.w900,
-              letterSpacing:
-              -0.6,
-            ),
-          ),
-
-          const SizedBox(
-            height: 18,
-          ),
-
-          Container(
-            padding:
-            const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 7,
-            ),
-            decoration:
-            BoxDecoration(
-              color:
-              AppColors
-                  .statusApprovedSoft,
-              borderRadius:
-              BorderRadius.circular(
-                999,
+          Row(
+            children: [
+              GlassCard(
+                variant: GlassCardVariant.emeraldHero,
+                borderRadius: AppRadius.pill,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 5,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.calendarDots,
+                      size: 13,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      payslip.month,
+                      style: AppTypography.caption(color: Colors.white).copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const Spacer(),
+              StatusChip.forStatus(payslip.status),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Take Home Pay',
+            style: AppTypography.caption(
+              color: Colors.white.withValues(alpha: 0.85),
+            ).copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
             child: Text(
-              payslip.status,
-              style:
-              const TextStyle(
-                color:
-                AppColors
-                    .statusApproved,
-                fontSize: 11,
-                fontWeight:
-                FontWeight.w900,
+              _formatCurrency(payslip.takeHomePay),
+              style: AppTypography.display(color: Colors.white).copyWith(
+                fontSize: 32,
+                letterSpacing: -0.8,
               ),
             ),
           ),
@@ -438,10 +285,8 @@ class _PayslipHeroCard
   }
 }
 
-class _PayslipBreakdownCard
-    extends StatelessWidget {
-  final List<PayslipComponentModel>
-  components;
+class _PayslipBreakdownCard extends StatelessWidget {
+  final List<PayslipComponentModel> components;
 
   const _PayslipBreakdownCard({
     required this.components,
@@ -449,37 +294,26 @@ class _PayslipBreakdownCard
 
   @override
   Widget build(BuildContext context) {
-    return _WhiteCard(
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(
-            title:
-            'Salary Breakdown',
+          const SectionHeader(
+            icon: PhosphorIconsDuotone.receipt,
+            iconColor: AppColors.purple,
+            iconBgColor: AppColors.purpleSoft,
+            title: 'Salary Breakdown',
           ),
-
-          const SizedBox(
-            height: 16,
-          ),
-
+          const SizedBox(height: 14),
           if (components.isEmpty)
-            const Text(
+            Text(
               'No salary breakdown available.',
-              style: TextStyle(
-                color:
-                AppColors.textSoft,
-                fontSize: 13,
-                fontWeight:
-                FontWeight.w700,
-              ),
+              style: AppTypography.caption(),
             )
           else
             ...components.map(
-                  (item) =>
-                  _BreakdownRow(
-                    component: item,
-                  ),
+              (item) => _BreakdownRow(component: item),
             ),
         ],
       ),
@@ -487,8 +321,7 @@ class _PayslipBreakdownCard
   }
 }
 
-class _BreakdownRow
-    extends StatelessWidget {
+class _BreakdownRow extends StatelessWidget {
   final PayslipComponentModel component;
 
   const _BreakdownRow({
@@ -497,45 +330,52 @@ class _BreakdownRow
 
   @override
   Widget build(BuildContext context) {
-    final isDeduction =
-        component.type ==
-            'deduction';
+    final isDeduction = component.type == 'deduction';
+    final isBasic = component.label.toLowerCase().contains('basic');
+
+    final PhosphorDuotoneIconData icon;
+    final Color iconColor;
+    final Color softColor;
+
+    if (isDeduction) {
+      icon = PhosphorIconsDuotone.trendDown;
+      iconColor = AppColors.statusRejected;
+      softColor = AppColors.statusRejectedSoft;
+    } else if (isBasic) {
+      icon = PhosphorIconsDuotone.wallet;
+      iconColor = AppColors.primaryDark;
+      softColor = AppColors.primaryLight;
+    } else {
+      icon = PhosphorIconsDuotone.trendUp;
+      iconColor = AppColors.purple;
+      softColor = AppColors.purpleSoft;
+    }
 
     return Padding(
-      padding:
-      const EdgeInsets.only(
-        bottom: 13,
-      ),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
+          IconChip(
+            icon: icon,
+            color: iconColor,
+            backgroundColor: softColor,
+            size: 36,
+            iconSize: 18,
+            borderRadius: 11,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               component.label,
-              style:
-              const TextStyle(
-                color:
-                AppColors.textSoft,
-                fontSize: 13,
-                fontWeight:
-                FontWeight.w700,
-              ),
+              style: AppTypography.bodyBold().copyWith(fontSize: 13),
             ),
           ),
-
           Text(
-            '${isDeduction ? '-' : ''}'
-                '${_formatCurrency(component.amount)}',
-            style:
-            TextStyle(
-              color:
-              isDeduction
-                  ? AppColors
-                  .statusRejected
-                  : AppColors
-                  .textDark,
-              fontSize: 13,
-              fontWeight:
-              FontWeight.w900,
+            '${isDeduction ? '-' : '+'}${_formatCurrency(component.amount)}',
+            style: AppTypography.tabular(
+              size: 13,
+              weight: FontWeight.w800,
+              color: isDeduction ? AppColors.statusRejected : AppColors.textDark,
             ),
           ),
         ],
@@ -544,8 +384,7 @@ class _BreakdownRow
   }
 }
 
-class _HistoryCard
-    extends StatelessWidget {
+class _HistoryCard extends StatelessWidget {
   final List<PayslipHistoryModel> histories;
   final String selectedPayslipId;
   final ValueChanged<String> onSelect;
@@ -558,46 +397,33 @@ class _HistoryCard
 
   @override
   Widget build(BuildContext context) {
-    return _WhiteCard(
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(
-            title:
-            'Payslip History',
+          const SectionHeader(
+            icon: PhosphorIconsDuotone.clockCounterClockwise,
+            iconColor: AppColors.purple,
+            iconBgColor: AppColors.purpleSoft,
+            title: 'Payslip History',
           ),
-
-          const SizedBox(
-            height: 14,
-          ),
-
+          const SizedBox(height: 14),
           if (histories.isEmpty)
-            const Text(
+            Text(
               'No previous payslips yet.',
-              style: TextStyle(
-                color:
-                AppColors.textSoft,
-                fontSize: 13,
-                fontWeight:
-                FontWeight.w700,
-              ),
+              style: AppTypography.caption(),
             )
           else
             ...histories.map(
-                  (item) =>
-                  Padding(
-                    padding:
-                    const EdgeInsets.only(
-                      bottom: 10,
-                    ),
-                    child:
-                    _HistoryItem(
-                      item: item,
-                      isSelected: item.id == selectedPayslipId,
-                      onTap: () => onSelect(item.id),
-                    ),
-                  ),
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _HistoryItem(
+                  item: item,
+                  isSelected: item.id == selectedPayslipId,
+                  onTap: () => onSelect(item.id),
+                ),
+              ),
             ),
         ],
       ),
@@ -605,8 +431,7 @@ class _HistoryCard
   }
 }
 
-class _HistoryItem
-    extends StatelessWidget {
+class _HistoryItem extends StatelessWidget {
   final PayslipHistoryModel item;
   final bool isSelected;
   final VoidCallback onTap;
@@ -620,84 +445,49 @@ class _HistoryItem
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryLight : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? AppColors.primaryLight : AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.30)
+                : AppColors.border,
+          ),
         ),
         child: Row(
           children: [
-            const CircleAvatar(
-              radius: 18,
+            IconChip(
+              icon: PhosphorIconsDuotone.receipt,
+              color: isSelected ? AppColors.primaryDark : AppColors.purple,
               backgroundColor:
-              AppColors.primaryLight,
-              child: Icon(
-                Icons
-                    .receipt_long_rounded,
-                color:
-                AppColors.primaryDark,
-                size: 18,
-              ),
+                  isSelected ? Colors.white : AppColors.purpleSoft,
+              size: 38,
+              iconSize: 18,
+              borderRadius: 12,
             ),
-
-            const SizedBox(
-              width: 12,
-            ),
-
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 item.month,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textDark,
-                  fontSize: 13,
-                  fontWeight:
-                  FontWeight.w900,
-                ),
+                style: AppTypography.bodyBold().copyWith(fontSize: 13),
               ),
             ),
-
             Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _formatCurrency(
-                    item.amount,
-                  ),
-                  style:
-                  const TextStyle(
-                    color:
-                    AppColors.textDark,
-                    fontSize: 13,
-                    fontWeight:
-                    FontWeight.w900,
+                  _formatCurrency(item.amount),
+                  style: AppTypography.tabular(
+                    size: 13,
+                    weight: FontWeight.w800,
                   ),
                 ),
-
-                const SizedBox(
-                  height: 3,
-                ),
-
-                Text(
-                  item.status,
-                  style:
-                  const TextStyle(
-                    color:
-                    AppColors
-                        .statusApproved,
-                    fontSize: 10,
-                    fontWeight:
-                    FontWeight.w800,
-                  ),
-                ),
+                const SizedBox(height: 3),
+                StatusChip.forStatus(item.status),
               ],
             ),
           ],
@@ -707,127 +497,14 @@ class _HistoryItem
   }
 }
 
-class _EmptyPayslipState
-    extends StatelessWidget {
-  const _EmptyPayslipState();
+String _formatCurrency(int value) {
+  final text = value.toString();
+  final buffer = StringBuffer();
 
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        children: [
-          Icon(
-            Icons
-                .receipt_long_outlined,
-            size: 54,
-            color:
-            AppColors.textMuted,
-          ),
-
-          SizedBox(
-            height: 14,
-          ),
-
-          Text(
-            'No payslip available',
-            style:
-            TextStyle(
-              color:
-              AppColors.textDark,
-              fontSize: 16,
-              fontWeight:
-              FontWeight.w900,
-            ),
-          ),
-
-          SizedBox(
-            height: 6,
-          ),
-
-          Text(
-            'Published payslips will appear here.',
-            textAlign:
-            TextAlign.center,
-            style:
-            TextStyle(
-              color:
-              AppColors.textSoft,
-              fontSize: 12,
-              fontWeight:
-              FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WhiteCard extends StatelessWidget {
-  final Widget child;
-
-  const _WhiteCard({
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
-      child: child,
-    );
-  }
-}
-
-class _CardTitle
-    extends StatelessWidget {
-  final String title;
-
-  const _CardTitle({
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style:
-      const TextStyle(
-        color:
-        AppColors.textDark,
-        fontSize: 17,
-        fontWeight:
-        FontWeight.w900,
-      ),
-    );
-  }
-}
-
-String _formatCurrency(
-    int value,
-    ) {
-  final text =
-  value.toString();
-
-  final buffer =
-  StringBuffer();
-
-  for (
-  int i = 0;
-  i < text.length;
-  i++
-  ) {
-    final reverseIndex =
-        text.length - i;
-
-    buffer.write(
-      text[i],
-    );
-
-    if (
-    reverseIndex > 1 &&
-        reverseIndex % 3 == 1
-    ) {
+  for (int i = 0; i < text.length; i++) {
+    final reverseIndex = text.length - i;
+    buffer.write(text[i]);
+    if (reverseIndex > 1 && reverseIndex % 3 == 1) {
       buffer.write('.');
     }
   }

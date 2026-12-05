@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/schedule_model.dart';
 import '../../data/repositories/schedule_repository.dart';
 
@@ -52,10 +53,13 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadSchedule,
-          child: _buildBody(),
+      body: AppMeshBackground(
+        child: SafeArea(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _loadSchedule,
+            child: _buildBody(),
+          ),
         ),
       ),
     );
@@ -79,34 +83,10 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverFillRemaining(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      size: 48,
-                      color: AppColors.danger,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _loadSchedule,
-                      child: Text(AppL10n.t(context, 'retry')),
-                    ),
-                  ],
-                ),
-              ),
+            child: ErrorState(
+              message: _errorMessage!,
+              retryLabel: AppL10n.t(context, 'retry'),
+              onRetry: _loadSchedule,
             ),
           ),
         ],
@@ -117,7 +97,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -125,34 +105,30 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             title: AppL10n.t(context, 'today_shift'),
             subtitle: AppL10n.t(context, 'today_shift_sub'),
           ),
-          const SizedBox(height: 22),
-
+          const SizedBox(height: 20),
           _ShiftHeroCard(schedule: schedule),
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 14),
           _InfoCard(
             title: AppL10n.t(context, 'work_location'),
             items: [
               _InfoItemData(
-                icon: Icons.location_on_rounded,
+                icon: PhosphorIconsDuotone.mapPin,
                 label: 'Location',
                 value: schedule.workLocation,
               ),
               _InfoItemData(
-                icon: Icons.apartment_rounded,
+                icon: PhosphorIconsDuotone.usersThree,
                 label: 'Department',
                 value: schedule.department,
               ),
               _InfoItemData(
-                icon: Icons.business_rounded,
+                icon: PhosphorIconsDuotone.buildings,
                 label: 'Company',
                 value: schedule.company,
               ),
             ],
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 14),
           _UpcomingScheduleCard(
             items: schedule.upcomingSchedules,
           ),
@@ -174,46 +150,30 @@ class _PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => Navigator.of(context).pop(),
-          child: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.textDark,
-              size: 26,
-            ),
-          ),
-        ),
+        const AppGlassBackButton(),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.textDark,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.3,
-                ),
+                style: AppTypography.titleLarge(),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  color: AppColors.textSoft,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTypography.caption(),
               ),
             ],
           ),
+        ),
+        const IconChip(
+          icon: PhosphorIconsDuotone.calendarDots,
+          size: 42,
+          iconSize: 21,
+          borderRadius: 14,
         ),
       ],
     );
@@ -233,14 +193,7 @@ class _ShiftHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF0E885E),
-            AppColors.primaryDark,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(AppRadius.hero),
         boxShadow: AppShadows.emeraldGlow,
       ),
@@ -249,46 +202,109 @@ class _ShiftHeroCard extends StatelessWidget {
         children: [
           Text(
             schedule.shiftName,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.w900,
+            style: AppTypography.titleLarge(color: Colors.white).copyWith(
+              fontSize: 22,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            schedule.dateLabel,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(
-                child: _ShiftTimeItem(
-                  label: 'Start',
-                  value: schedule.startTime,
-                  icon: Icons.login_rounded,
-                ),
+              const PhosphorIcon(
+                PhosphorIconsDuotone.calendarBlank,
+                size: 14,
+                color: Colors.white70,
               ),
+              const SizedBox(width: 6),
               Expanded(
-                child: _ShiftTimeItem(
-                  label: 'End',
-                  value: schedule.endTime,
-                  icon: Icons.logout_rounded,
-                ),
-              ),
-              Expanded(
-                child: _ShiftTimeItem(
-                  label: 'Duration',
-                  value: schedule.duration,
-                  icon: Icons.timer_rounded,
+                child: Text(
+                  schedule.dateLabel,
+                  style: AppTypography.caption(
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 18),
+          GlassCard(
+            variant: GlassCardVariant.emeraldHero,
+            borderRadius: 18,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(
+              children: [
+                _ShiftTimeItem(
+                  label: 'Start',
+                  value: schedule.startTime,
+                  icon: PhosphorIconsDuotone.arrowDownLeft,
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.20),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const PhosphorIcon(
+                              PhosphorIconsDuotone.timer,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              schedule.duration,
+                              style: AppTypography.caption(color: Colors.white)
+                                  .copyWith(fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const SizedBox(width: 10),
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF6EE7B7),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: Colors.white38,
+                            ),
+                          ),
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                _ShiftTimeItem(
+                  label: 'End',
+                  value: schedule.endTime,
+                  icon: PhosphorIconsDuotone.arrowUpRight,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -299,7 +315,7 @@ class _ShiftHeroCard extends StatelessWidget {
 class _ShiftTimeItem extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
 
   const _ShiftTimeItem({
     required this.label,
@@ -311,28 +327,26 @@ class _ShiftTimeItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(
+        PhosphorIcon(
           icon,
           color: Colors.white,
-          size: 21,
+          size: 20,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           value,
-          style: const TextStyle(
+          style: AppTypography.tabular(
+            size: 18,
+            weight: FontWeight.w800,
             color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTypography.caption(
+            color: Colors.white.withValues(alpha: 0.8),
+          ).copyWith(fontSize: 11),
         ),
       ],
     );
@@ -340,7 +354,7 @@ class _ShiftTimeItem extends StatelessWidget {
 }
 
 class _InfoItemData {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final String label;
   final String value;
 
@@ -362,70 +376,25 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _WhiteCard(
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle(title: title),
-          const SizedBox(height: 16),
+          SectionHeader(
+            icon: PhosphorIconsDuotone.buildings,
+            title: title,
+          ),
+          const SizedBox(height: 8),
           ...items.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _InfoRow(item: item),
+            (item) => InfoRow(
+              icon: item.icon,
+              label: item.label,
+              value: item.value,
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final _InfoItemData item;
-
-  const _InfoRow({
-    required this.item,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: AppColors.primaryLight,
-          child: Icon(
-            item.icon,
-            color: AppColors.primaryDark,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.label,
-                style: const TextStyle(
-                  color: AppColors.textSoft,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                item.value,
-                style: const TextStyle(
-                  color: AppColors.textDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -439,92 +408,79 @@ class _UpcomingScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _WhiteCard(
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle(title: AppL10n.t(context, 'next_schedule')),
-          const SizedBox(height: 16),
-          ...items.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppColors.primaryLight,
-                    child: Icon(
-                      Icons.calendar_month_rounded,
-                      color: AppColors.primaryDark,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          style: const TextStyle(
-                            color: AppColors.textSoft,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item.subtitle,
-                          style: const TextStyle(
-                            color: AppColors.textDark,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          SectionHeader(
+            icon: PhosphorIconsDuotone.calendarCheck,
+            title: AppL10n.t(context, 'next_schedule'),
           ),
+          const SizedBox(height: 14),
+          if (items.isEmpty)
+            const EmptyState(
+              icon: PhosphorIconsDuotone.calendarBlank,
+              title: 'No upcoming schedule found',
+            )
+          else
+            ...items.map((item) {
+              final lower = item.subtitle.toLowerCase();
+              final isOff = lower.contains('off') || lower.contains('holiday');
+              final isLeave =
+                  lower.contains('leave') || lower.contains('permission');
+              final icon = isOff
+                  ? PhosphorIconsDuotone.moonStars
+                  : isLeave
+                      ? PhosphorIconsDuotone.calendarBlank
+                      : PhosphorIconsDuotone.calendarCheck;
+              final color = isOff
+                  ? AppColors.statusOffDay
+                  : isLeave
+                      ? AppColors.statusLeave
+                      : AppColors.primaryDark;
+              final softColor = isOff
+                  ? AppColors.statusOffDaySoft
+                  : isLeave
+                      ? AppColors.statusLeaveSoft
+                      : AppColors.primaryLight;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    IconChip(
+                      icon: icon,
+                      color: color,
+                      backgroundColor: softColor,
+                      size: 38,
+                      iconSize: 19,
+                      borderRadius: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: AppTypography.caption().copyWith(
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.subtitle,
+                            style: AppTypography.bodyBold(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
         ],
-      ),
-    );
-  }
-}
-
-class _WhiteCard extends StatelessWidget {
-  final Widget child;
-
-  const _WhiteCard({
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
-      child: child,
-    );
-  }
-}
-
-class _CardTitle extends StatelessWidget {
-  final String title;
-
-  const _CardTitle({
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: AppColors.textDark,
-        fontSize: 16,
-        fontWeight: FontWeight.w800,
       ),
     );
   }

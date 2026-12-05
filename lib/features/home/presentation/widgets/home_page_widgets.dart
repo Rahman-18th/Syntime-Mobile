@@ -1,232 +1,35 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/announcement_model.dart';
 import '../../data/models/attendance_log_model.dart';
 import '../../data/models/attendance_summary_model.dart';
 import '../pages/announcement_detail_page.dart';
 
-class HomeHeader extends StatelessWidget {
+class HomeCurvedHeroSection extends StatefulWidget {
   final AttendanceSummaryModel summary;
   final VoidCallback onNotificationTap;
+  final VoidCallback onShiftTap;
+  final VoidCallback onClockTap;
 
-  const HomeHeader({
+  const HomeCurvedHeroSection({
     super.key,
     required this.summary,
     required this.onNotificationTap,
-  });
-
-  String get _firstName {
-    final name = summary.employeeName.trim();
-    if (name.isEmpty) {
-      return 'Employee';
-    }
-    return name.split(' ').first;
-  }
-
-  String get _initial {
-    final name = summary.employeeName.trim();
-    if (name.isEmpty) {
-      return 'E';
-    }
-    return name.substring(0, 1).toUpperCase();
-  }
-
-  bool get _hasAvatar {
-    final avatar = summary.avatarAsset;
-    return avatar != null && avatar.trim().isNotEmpty;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _EmployeeAvatar(
-          avatarAsset: summary.avatarAsset,
-          initial: _initial,
-          hasAvatar: _hasAvatar,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${summary.greeting}, $_firstName',
-                style: const TextStyle(
-                  fontSize: 18,
-                  color: AppColors.textDark,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 12,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      summary.todayLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSoft,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(15),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(15),
-                onTap: onNotificationTap,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.textDark,
-                    size: 22,
-                  ),
-                ),
-              ),
-            ),
-            if (summary.notificationCount > 0)
-              Positioned(
-                top: -4,
-                right: -4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  constraints: const BoxConstraints(minWidth: 18),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                  child: Text(
-                    summary.notificationCount > 99
-                        ? '99+'
-                        : summary.notificationCount.toString(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _EmployeeAvatar extends StatelessWidget {
-  final String? avatarAsset;
-  final String initial;
-  final bool hasAvatar;
-
-  const _EmployeeAvatar({
-    required this.avatarAsset,
-    required this.initial,
-    required this.hasAvatar,
+    required this.onShiftTap,
+    required this.onClockTap,
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (!hasAvatar) {
-      return _InitialAvatar(initial: initial);
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Image.asset(
-        avatarAsset!,
-        width: 46,
-        height: 46,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return _InitialAvatar(initial: initial);
-        },
-      ),
-    );
-  }
+  State<HomeCurvedHeroSection> createState() => _HomeCurvedHeroSectionState();
 }
 
-class _InitialAvatar extends StatelessWidget {
-  final String initial;
-
-  const _InitialAvatar({
-    required this.initial,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: AppColors.primaryDark,
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-class HomeTodayAttendanceCard extends StatefulWidget {
-  final AttendanceSummaryModel summary;
-  final VoidCallback? onClockTap;
-
-  const HomeTodayAttendanceCard({
-    super.key,
-    required this.summary,
-    this.onClockTap,
-  });
-
-  @override
-  State<HomeTodayAttendanceCard> createState() =>
-      _HomeTodayAttendanceCardState();
-}
-
-class _HomeTodayAttendanceCardState extends State<HomeTodayAttendanceCard> {
+class _HomeCurvedHeroSectionState extends State<HomeCurvedHeroSection> {
   late DateTime _now;
   Timer? _timer;
 
@@ -255,6 +58,27 @@ class _HomeTodayAttendanceCardState extends State<HomeTodayAttendanceCard> {
     return '$h:$m';
   }
 
+  String get _cleanGreeting {
+    return widget.summary.greeting.trim().replaceAll(RegExp(r',+$'), '');
+  }
+
+  String get _firstName {
+    final name = widget.summary.employeeName.trim();
+    if (name.isEmpty) return 'Employee';
+    return name.split(' ').first;
+  }
+
+  String get _initial {
+    final name = widget.summary.employeeName.trim();
+    if (name.isEmpty) return 'E';
+    return name.substring(0, 1).toUpperCase();
+  }
+
+  bool get _hasAvatar {
+    final avatar = widget.summary.avatarAsset;
+    return avatar != null && avatar.trim().isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = widget.summary;
@@ -264,213 +88,472 @@ class _HomeTodayAttendanceCardState extends State<HomeTodayAttendanceCard> {
         summary.checkOutTime.trim().isNotEmpty;
 
     final String ctaLabel;
-    final IconData ctaIcon;
+    final PhosphorDuotoneIconData ctaIcon;
     if (hasCheckedOut) {
       ctaLabel = 'Attendance Completed';
-      ctaIcon = Icons.verified_rounded;
+      ctaIcon = PhosphorIconsDuotone.sealCheck;
     } else if (hasCheckedIn) {
-      ctaLabel = 'Clock Out';
-      ctaIcon = Icons.logout_rounded;
+      ctaLabel = 'Clock Out Now';
+      ctaIcon = PhosphorIconsDuotone.signOut;
     } else {
-      ctaLabel = 'Clock In';
-      ctaIcon = Icons.login_rounded;
+      ctaLabel = 'Clock In Now';
+      ctaIcon = PhosphorIconsDuotone.fingerprint;
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF0E885E),
-            AppColors.primaryDark,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        boxShadow: AppShadows.emeraldGlow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_rounded,
-                size: 15,
-                color: Colors.white70,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  summary.workLocation,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Stack(
+      children: [
+        // Decorative emerald backdrop sits cleanly behind vertical flow so cards never overlap text.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 236,
+          child: IgnorePointer(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(34),
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -40,
+                    right: -30,
+                    child: Container(
+                      width: 170,
+                      height: 170,
                       decoration: BoxDecoration(
-                        color: hasCheckedIn
-                            ? const Color(0xFF6EE7B7)
-                            : const Color(0xFFFDE68A),
                         shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.10),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      summary.attendanceStatus,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                  ),
+                  Positioned(
+                    bottom: 20,
+                    left: -50,
+                    child: Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.08),
                       ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _HeroAvatar(
+                    avatarAsset: summary.avatarAsset,
+                    avatarUrl: summary.avatarUrl,
+                    employeeName: summary.employeeName,
+                    initial: _initial,
+                    hasAvatar: _hasAvatar,
+                    isCheckedIn: hasCheckedIn && !hasCheckedOut,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$_cleanGreeting, $_firstName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleLarge(color: Colors.white)
+                              .copyWith(fontSize: 18),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const PhosphorIcon(
+                              PhosphorIconsDuotone.calendarBlank,
+                              size: 13,
+                              color: Colors.white70,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                summary.todayLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _HeroNotificationBell(
+                    count: summary.notificationCount,
+                    onTap: widget.onNotificationTap,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _clockString,
+                          style: AppTypography.display(color: Colors.white)
+                              .copyWith(fontSize: 40),
+                        ),
+                        const SizedBox(height: 5),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const PhosphorIcon(
+                              PhosphorIconsDuotone.mapPin,
+                              size: 14,
+                              color: Colors.white70,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                summary.workLocation,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption(
+                                  color: Colors.white.withValues(alpha: 0.86),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GlassCard(
+                    variant: GlassCardVariant.emeraldHero,
+                    borderRadius: AppRadius.pill,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PhosphorIcon(
+                          hasCheckedOut
+                              ? PhosphorIconsDuotone.sealCheck
+                              : hasCheckedIn
+                                  ? PhosphorIconsDuotone.checkCircle
+                                  : PhosphorIconsDuotone.clock,
+                          size: 14,
+                          color: hasCheckedIn
+                              ? const Color(0xFFA7F3D0)
+                              : const Color(0xFFFDE68A),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          summary.attendanceStatus,
+                          style: AppTypography.caption(color: Colors.white)
+                              .copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              GlassCard(
+                variant: GlassCardVariant.light,
+                borderRadius: 24,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: widget.onShiftTap,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.86),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            const IconChip(
+                              icon: PhosphorIconsDuotone.calendarDots,
+                              size: 34,
+                              iconSize: 18,
+                              borderRadius: 11,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    summary.shiftName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.bodyBold()
+                                        .copyWith(fontSize: 13),
+                                  ),
+                                  Text(
+                                    summary.shiftTime,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.caption()
+                                        .copyWith(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PhosphorIcon(
+                              PhosphorIconsDuotone.caretRight,
+                              color: AppColors.textSoft,
+                              size: 18,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _BridgeMetricItem(
+                            icon: PhosphorIconsDuotone.arrowDownLeft,
+                            iconColor: AppColors.statusPresent,
+                            label: 'Check In',
+                            value: summary.checkInTime,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 30,
+                          color: AppColors.border,
+                        ),
+                        Expanded(
+                          child: _BridgeMetricItem(
+                            icon: PhosphorIconsDuotone.arrowUpRight,
+                            iconColor: AppColors.statusLate,
+                            label: 'Check Out',
+                            value: summary.checkOutTime,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 30,
+                          color: AppColors.border,
+                        ),
+                        Expanded(
+                          child: _BridgeMetricItem(
+                            icon: PhosphorIconsDuotone.timer,
+                            iconColor: AppColors.statusLeave,
+                            label: 'Total',
+                            value: summary.totalHours,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    PrimaryButton(
+                      label: ctaLabel,
+                      icon: ctaIcon,
+                      height: 48,
+                      isSoftMuted: hasCheckedOut,
+                      onPressed: widget.onClockTap,
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                _clockString,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 40,
-                  height: 1.0,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.0,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  summary.shiftTime,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (widget.onClockTap != null) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primaryDark,
-                  minimumSize: const Size(double.infinity, 46),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: widget.onClockTap,
-                icon: Icon(ctaIcon, size: 19),
-                label: Text(
-                  ctaLabel,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroAvatar extends StatelessWidget {
+  final String? avatarAsset;
+  final String? avatarUrl;
+  final String employeeName;
+  final String initial;
+  final bool hasAvatar;
+  final bool isCheckedIn;
+
+  const _HeroAvatar({
+    required this.avatarAsset,
+    this.avatarUrl,
+    required this.employeeName,
+    required this.initial,
+    required this.hasAvatar,
+    required this.isCheckedIn,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasNetworkAvatar =
+        avatarUrl != null && avatarUrl!.trim().isNotEmpty;
+
+    final Widget avatar;
+    if (hasNetworkAvatar) {
+      avatar = AppUserAvatar(
+        avatarUrl: avatarUrl,
+        name: employeeName,
+        size: 46,
+        borderRadius: 16,
+        isOnDarkHero: true,
+      );
+    } else if (hasAvatar) {
+      avatar = ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.asset(
+          avatarAsset!,
+          width: 46,
+          height: 46,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallback(),
+        ),
+      );
+    } else {
+      avatar = _fallback();
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        avatar,
+        Positioned(
+          right: -2,
+          bottom: -2,
+          child: Container(
+            width: 13,
+            height: 13,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Check In',
-                    value: summary.checkInTime,
-                    icon: Icons.login_rounded,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 30,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Check Out',
-                    value: summary.checkOutTime,
-                    icon: Icons.logout_rounded,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 30,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Total',
-                    value: summary.totalHours,
-                    icon: Icons.timer_rounded,
-                  ),
-                ),
-              ],
+              color: isCheckedIn
+                  ? const Color(0xFF34D399)
+                  : const Color(0xFFFBBF24),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.primaryDark, width: 2),
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _fallback() {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.36)),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: AppTypography.titleLarge(color: Colors.white).copyWith(
+          fontSize: 18,
+        ),
       ),
     );
   }
 }
 
-class _AttendanceTimeItem extends StatelessWidget {
+class _HeroNotificationBell extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+
+  const _HeroNotificationBell({
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        GlassCard(
+          variant: GlassCardVariant.emeraldHero,
+          borderRadius: 15,
+          padding: EdgeInsets.zero,
+          onTap: onTap,
+          child: const SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: PhosphorIcon(
+                PhosphorIconsDuotone.bellRinging,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+        if (count > 0)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              constraints: const BoxConstraints(minWidth: 18),
+              decoration: BoxDecoration(
+                color: AppColors.danger,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(color: AppColors.primaryDark, width: 1.5),
+              ),
+              child: Text(
+                count > 99 ? '99+' : count.toString(),
+                textAlign: TextAlign.center,
+                style: AppTypography.caption(color: Colors.white).copyWith(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _BridgeMetricItem extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
+  final Color iconColor;
   final String label;
   final String value;
-  final IconData icon;
 
-  const _AttendanceTimeItem({
+  const _BridgeMetricItem({
+    required this.icon,
+    required this.iconColor,
     required this.label,
     required this.value,
-    required this.icon,
   });
 
   @override
@@ -481,26 +564,24 @@ class _AttendanceTimeItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white70, size: 13),
+            PhosphorIcon(icon, size: 13, color: iconColor),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption().copyWith(fontSize: 11),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            fontFeatures: [FontFeature.tabularFigures()],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: AppTypography.tabular(size: 15, weight: FontWeight.w800),
           ),
         ),
       ],
@@ -508,95 +589,15 @@ class _AttendanceTimeItem extends StatelessWidget {
   }
 }
 
-class HomeTodayShiftCard extends StatelessWidget {
-  final AttendanceSummaryModel summary;
-  final VoidCallback onTap;
-
-  const HomeTodayShiftCard({
-    super.key,
-    required this.summary,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: onTap,
-        child: HomeWhiteCard(
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.work_history_rounded,
-                  color: AppColors.primaryDark,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Today Shift',
-                      style: TextStyle(
-                        color: AppColors.textSoft,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      summary.shiftName,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${summary.shiftTime} • ${summary.shiftLocation}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSoft,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class HomeQuickActions extends StatelessWidget {
   final ValueChanged<int>? onOpenTab;
+  final VoidCallback onScheduleTap;
   final VoidCallback onPayslipTap;
 
   const HomeQuickActions({
     super.key,
     this.onOpenTab,
+    required this.onScheduleTap,
     required this.onPayslipTap,
   });
 
@@ -604,36 +605,41 @@ class HomeQuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = [
       const _QuickActionData(
-        title: 'Clock',
-        icon: Icons.fingerprint_rounded,
-        color: AppColors.primary,
-        tabIndex: 2,
+        title: 'Schedule',
+        icon: PhosphorIconsDuotone.calendarDots,
+        color: AppColors.primaryDark,
+        softColor: AppColors.primaryLight,
+        actionType: _QuickActionType.schedule,
       ),
       const _QuickActionData(
         title: 'Request',
-        icon: Icons.assignment_rounded,
-        color: AppColors.statusLeave,
+        icon: PhosphorIconsDuotone.paperPlaneTilt,
+        color: AppColors.info,
+        softColor: AppColors.infoSoft,
         tabIndex: 3,
       ),
       const _QuickActionData(
-        title: 'Attendance',
-        icon: Icons.fact_check_rounded,
-        color: AppColors.statusPresent,
+        title: 'History',
+        icon: PhosphorIconsDuotone.clockCounterClockwise,
+        color: AppColors.primary,
+        softColor: AppColors.primaryLight,
         tabIndex: 1,
       ),
       const _QuickActionData(
         title: 'Payslip',
-        icon: Icons.payments_rounded,
-        color: AppColors.statusLate,
+        icon: PhosphorIconsDuotone.wallet,
+        color: AppColors.purple,
+        softColor: AppColors.purpleSoft,
+        actionType: _QuickActionType.payslip,
       ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const HomeSectionHeader(
+        const SectionHeader(
+          icon: PhosphorIconsDuotone.gridFour,
           title: 'Quick Actions',
-          action: '',
         ),
         const SizedBox(height: 10),
         Row(
@@ -652,6 +658,10 @@ class HomeQuickActions extends StatelessWidget {
                         onOpenTab?.call(action.tabIndex!);
                         return;
                       }
+                      if (action.actionType == _QuickActionType.schedule) {
+                        onScheduleTap();
+                        return;
+                      }
                       onPayslipTap();
                     },
                   ),
@@ -666,17 +676,23 @@ class HomeQuickActions extends StatelessWidget {
   }
 }
 
+enum _QuickActionType { tab, schedule, payslip }
+
 class _QuickActionData {
   final String title;
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final Color color;
+  final Color softColor;
   final int? tabIndex;
+  final _QuickActionType actionType;
 
   const _QuickActionData({
     required this.title,
     required this.icon,
     required this.color,
+    required this.softColor,
     this.tabIndex,
+    this.actionType = _QuickActionType.tab,
   });
 }
 
@@ -691,55 +707,35 @@ class _QuickActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          height: 88,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-            boxShadow: AppShadows.card,
+    return AppCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconChip(
+            icon: action.icon,
+            color: action.color,
+            backgroundColor: action.softColor,
+            size: 40,
+            iconSize: 21,
+            borderRadius: 13,
           ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: action.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    action.icon,
-                    color: action.color,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    action.title,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textDark,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              action.title,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption(color: AppColors.textDark).copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -755,82 +751,148 @@ class HomeMonthlyOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HomeWhiteCard(
+    final totalDays = summary.presentCount +
+        summary.lateCount +
+        summary.leaveCount +
+        summary.absentCount;
+    final onTimeRatio =
+        totalDays > 0 ? (summary.presentCount / totalDays).clamp(0.0, 1.0) : 0.0;
+    final percentage = (onTimeRatio * 100).round();
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Monthly Overview',
-            style: TextStyle(
-              color: AppColors.textDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 14),
           Row(
             children: [
+              const IconChip(
+                icon: PhosphorIconsDuotone.chartBar,
+                size: 34,
+                iconSize: 18,
+                borderRadius: 11,
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: _OverviewItem(
-                  value: summary.presentCount.toString(),
-                  label: 'Present',
-                  color: AppColors.statusPresent,
-                  softColor: AppColors.statusPresentSoft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Monthly Overview',
+                      style: AppTypography.titleMedium(),
+                    ),
+                    Text(
+                      totalDays > 0
+                          ? '$totalDays recorded workdays this month'
+                          : 'Monthly attendance summary',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption().copyWith(fontSize: 11),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _OverviewItem(
-                  value: summary.lateCount.toString(),
-                  label: 'Late',
-                  color: AppColors.statusLate,
-                  softColor: AppColors.statusLateSoft,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _OverviewItem(
-                  value: summary.leaveCount.toString(),
-                  label: 'Leave',
-                  color: AppColors.statusLeave,
-                  softColor: AppColors.statusLeaveSoft,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _OverviewItem(
-                  value: summary.absentCount.toString(),
-                  label: 'Absent',
-                  color: AppColors.statusAbsent,
-                  softColor: AppColors.statusAbsentSoft,
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: const Size(56, 56),
+                      painter: _AttendanceArcPainter(progress: onTimeRatio),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$percentage%',
+                          style: AppTypography.tabular(
+                            size: 12,
+                            weight: FontWeight.w800,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: StatTile(
+                  icon: PhosphorIconsDuotone.checkCircle,
+                  value: summary.presentCount.toString(),
+                  label: 'Present',
+                  color: AppColors.statusPresent,
+                  softColor: AppColors.statusPresentSoft,
+                  elevatedCard: false,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatTile(
+                  icon: PhosphorIconsDuotone.clock,
+                  value: summary.lateCount.toString(),
+                  label: 'Late',
+                  color: AppColors.statusLate,
+                  softColor: AppColors.statusLateSoft,
+                  elevatedCard: false,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatTile(
+                  icon: PhosphorIconsDuotone.calendarBlank,
+                  value: summary.leaveCount.toString(),
+                  label: 'Leave',
+                  color: AppColors.statusLeave,
+                  softColor: AppColors.statusLeaveSoft,
+                  elevatedCard: false,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatTile(
+                  icon: PhosphorIconsDuotone.xCircle,
+                  value: summary.absentCount.toString(),
+                  label: 'Absent',
+                  color: AppColors.statusAbsent,
+                  softColor: AppColors.statusAbsentSoft,
+                  elevatedCard: false,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.14),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.beach_access_rounded,
+                const PhosphorIcon(
+                  PhosphorIconsDuotone.calendarCheck,
                   color: AppColors.primaryDark,
                   size: 18,
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${summary.remainingLeave} days remaining leave available',
-                    style: const TextStyle(
-                      color: AppColors.primaryDark,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.caption(color: AppColors.primaryDark)
+                        .copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -842,58 +904,52 @@ class HomeMonthlyOverviewCard extends StatelessWidget {
   }
 }
 
-class _OverviewItem extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color color;
-  final Color softColor;
+class _AttendanceArcPainter extends CustomPainter {
+  final double progress;
 
-  const _OverviewItem({
-    required this.value,
-    required this.label,
-    required this.color,
-    required this.softColor,
-  });
+  const _AttendanceArcPainter({required this.progress});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: softColor,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSoft,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - 6) / 2;
+    const strokeWidth = 5.5;
+
+    final trackPaint = Paint()
+      ..color = AppColors.primaryLight
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress <= 0) return;
+
+    final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
+    final arcPaint = Paint()
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 1.5 * math.pi,
+        colors: [
+          AppColors.primaryBright,
+          AppColors.primaryDark,
         ],
-      ),
+      ).createShader(Rect.fromCircle(center: center, radius: radius))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      sweepAngle,
+      false,
+      arcPaint,
     );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AttendanceArcPainter oldDelegate) {
+    return oldDelegate.progress != progress;
   }
 }
 
@@ -908,30 +964,10 @@ class HomeAnnouncementList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const HomeWhiteCard(
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.campaign_outlined,
-                  color: AppColors.textMuted,
-                  size: 32,
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'No announcements yet.',
-                  style: TextStyle(
-                    color: AppColors.textSoft,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      return const EmptyState(
+        icon: PhosphorIconsDuotone.megaphoneSimple,
+        title: 'No announcements yet.',
+        subtitle: 'HR updates and notices will appear here.',
       );
     }
 
@@ -941,113 +977,96 @@ class HomeAnnouncementList extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AnnouncementDetailPage(
-                      announcement: item,
-                    ),
+          child: AppCard(
+            padding: const EdgeInsets.all(14),
+            borderColor: item.priority.toLowerCase() == 'normal'
+                ? AppColors.border
+                : style.color.withValues(alpha: 0.28),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AnnouncementDetailPage(
+                    announcement: item,
                   ),
-                );
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(
-                    color: item.priority.toLowerCase() == 'normal'
-                        ? AppColors.border
-                        : style.color.withValues(alpha: 0.28),
-                  ),
-                  boxShadow: AppShadows.card,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: style.softColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        style.icon,
-                        color: style.color,
-                        size: 19,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              );
+            },
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconChip(
+                  icon: style.icon,
+                  color: style.color,
+                  backgroundColor: style.softColor,
+                  size: 38,
+                  iconSize: 19,
+                  borderRadius: 12,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textDark,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (item.priority.toLowerCase() != 'normal') ...[
-                                const SizedBox(width: 8),
-                                AppStatusBadge(
-                                  label: _priorityLabel(item.priority),
-                                  color: style.color,
-                                  backgroundColor: style.softColor,
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.message,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textSoft,
-                              fontSize: 12,
-                              height: 1.45,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyBold(),
                             ),
                           ),
-                          if (item.createdAt != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              _formatAnnouncementDate(item.createdAt!),
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          if (item.priority.toLowerCase() != 'normal') ...[
+                            const SizedBox(width: 8),
+                            StatusChip(
+                              label: _priorityLabel(item.priority),
+                              icon: style.icon,
+                              color: style.color,
+                              backgroundColor: style.softColor,
                             ),
                           ],
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textMuted,
-                      size: 20,
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        item.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption().copyWith(
+                          height: 1.45,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (item.createdAt != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const PhosphorIcon(
+                              PhosphorIconsDuotone.calendarBlank,
+                              size: 12,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _formatAnnouncementDate(item.createdAt!),
+                              style: AppTypography.caption(
+                                color: AppColors.textMuted,
+                              ).copyWith(fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                const PhosphorIcon(
+                  PhosphorIconsDuotone.caretRight,
+                  color: AppColors.textMuted,
+                  size: 18,
+                ),
+              ],
             ),
           ),
         );
@@ -1059,7 +1078,7 @@ class HomeAnnouncementList extends StatelessWidget {
 class _AnnouncementStyle {
   final Color color;
   final Color softColor;
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
 
   const _AnnouncementStyle({
     required this.color,
@@ -1074,19 +1093,19 @@ _AnnouncementStyle _announcementStyle(String priority) {
       return const _AnnouncementStyle(
         color: AppColors.statusRejected,
         softColor: AppColors.statusRejectedSoft,
-        icon: Icons.warning_amber_rounded,
+        icon: PhosphorIconsDuotone.warning,
       );
     case 'important':
       return const _AnnouncementStyle(
         color: AppColors.statusLate,
         softColor: AppColors.statusLateSoft,
-        icon: Icons.priority_high_rounded,
+        icon: PhosphorIconsDuotone.warningCircle,
       );
     default:
       return const _AnnouncementStyle(
         color: AppColors.primaryDark,
         softColor: AppColors.primaryLight,
-        icon: Icons.campaign_rounded,
+        icon: PhosphorIconsDuotone.megaphoneSimple,
       );
   }
 }
@@ -1136,8 +1155,8 @@ class HomeRecentAttendanceCard extends StatelessWidget {
     final statusSoftColor = AppColors.statusSoftColor(item.status);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: HomeWhiteCard(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
@@ -1147,25 +1166,23 @@ class HomeRecentAttendanceCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: statusSoftColor,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: statusColor.withValues(alpha: 0.16)),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     item.date,
-                    style: TextStyle(
+                    style: AppTypography.tabular(
+                      size: 18,
+                      weight: FontWeight.w800,
                       color: statusColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     item.day,
-                    style: TextStyle(
-                      color: statusColor,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.caption(color: statusColor)
+                        .copyWith(fontSize: 11),
                   ),
                 ],
               ),
@@ -1175,22 +1192,37 @@ class HomeRecentAttendanceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
                     children: [
-                      _MiniTime(label: 'In', value: item.checkIn),
-                      const SizedBox(width: 16),
-                      _MiniTime(label: 'Out', value: item.checkOut),
-                      const SizedBox(width: 16),
-                      _MiniTime(label: 'Total', value: item.totalHours),
+                      _MiniTime(
+                        icon: PhosphorIconsDuotone.arrowDownLeft,
+                        iconColor: AppColors.statusPresent,
+                        label: 'In',
+                        value: item.checkIn,
+                      ),
+                      _MiniTime(
+                        icon: PhosphorIconsDuotone.arrowUpRight,
+                        iconColor: AppColors.statusLate,
+                        label: 'Out',
+                        value: item.checkOut,
+                      ),
+                      _MiniTime(
+                        icon: PhosphorIconsDuotone.timer,
+                        iconColor: AppColors.statusLeave,
+                        label: 'Total',
+                        value: item.totalHours,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.location_on_rounded,
+                      const PhosphorIcon(
+                        PhosphorIconsDuotone.mapPin,
                         size: 13,
-                        color: AppColors.textMuted,
+                        color: AppColors.primary,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -1198,8 +1230,7 @@ class HomeRecentAttendanceCard extends StatelessWidget {
                           item.location,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textSoft,
+                          style: AppTypography.caption().copyWith(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1211,11 +1242,7 @@ class HomeRecentAttendanceCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            AppStatusBadge(
-              label: item.status,
-              color: statusColor,
-              backgroundColor: statusSoftColor,
-            ),
+            StatusChip.forStatus(item.status),
           ],
         ),
       ),
@@ -1224,10 +1251,14 @@ class HomeRecentAttendanceCard extends StatelessWidget {
 }
 
 class _MiniTime extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
+  final Color iconColor;
   final String label;
   final String value;
 
   const _MiniTime({
+    required this.icon,
+    required this.iconColor,
     required this.label,
     required this.value,
   });
@@ -1236,24 +1267,24 @@ class _MiniTime extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PhosphorIcon(icon, size: 12, color: iconColor),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: AppTypography.caption(color: AppColors.textMuted)
+                  .copyWith(fontSize: 10),
+            ),
+          ],
         ),
-        const SizedBox(height: 1),
+        const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
+          style: AppTypography.tabular(size: 13, weight: FontWeight.w800),
         ),
       ],
     );
@@ -1272,7 +1303,7 @@ class HomeWhiteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
+    return AppCard(
       padding: padding,
       child: child,
     );
@@ -1280,12 +1311,14 @@ class HomeWhiteCard extends StatelessWidget {
 }
 
 class HomeSectionHeader extends StatelessWidget {
+  final PhosphorDuotoneIconData? icon;
   final String title;
   final String action;
   final VoidCallback? onActionTap;
 
   const HomeSectionHeader({
     super.key,
+    this.icon,
     required this.title,
     required this.action,
     this.onActionTap,
@@ -1293,36 +1326,11 @@ class HomeSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-              letterSpacing: -0.2,
-            ),
-          ),
-        ),
-        if (action.isNotEmpty)
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onActionTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Text(
-                action,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
+    return SectionHeader(
+      icon: icon,
+      title: title,
+      actionLabel: action,
+      onActionTap: onActionTap,
     );
   }
 }

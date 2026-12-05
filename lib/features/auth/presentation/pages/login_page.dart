@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
@@ -18,21 +19,25 @@ class _LoginPageState extends State<LoginPage> {
   // TODO: Re-enable Sign Up and Google Sign In once employee self-registration / OAuth are supported.
   static const bool _enablePlaceholderAuthFlows = false;
 
-  final TextEditingController emailController =
-  TextEditingController();
-
-  final TextEditingController passwordController =
-  TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   bool isPasswordHidden = true;
   bool rememberMe = false;
   bool isLoading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  void _clearError() {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
   }
 
   Future<void> _handleLogin() async {
@@ -42,20 +47,15 @@ class _LoginPageState extends State<LoginPage> {
     final password = passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Email and password are required.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-
+      setState(() {
+        _errorMessage = 'Email and password are required.';
+      });
       return;
     }
 
     setState(() {
       isLoading = true;
+      _errorMessage = null;
     });
 
     try {
@@ -66,38 +66,21 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      debugPrint(
-        'Login success: ${user.email}',
-      );
-
-      debugPrint(
-        'Employee: ${user.fullName}',
-      );
-
-      debugPrint(
-        'Employee ID: ${user.employeeId}',
-      );
+      debugPrint('Login success: ${user.email}');
+      debugPrint('Employee: ${user.fullName}');
+      debugPrint('Employee ID: ${user.employeeId}');
 
       Navigator.of(context).pushNamedAndRemoveUntil(
         AppRoutes.main,
-            (route) => false,
+        (route) => false,
       );
     } catch (error) {
       if (!mounted) return;
 
-      var message = error.toString();
-
-      message = message.replaceFirst(
-        'Exception: ',
-        '',
-      );
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      final message = error.toString().replaceFirst('Exception: ', '');
+      setState(() {
+        _errorMessage = message;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -114,52 +97,50 @@ class _LoginPageState extends State<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AuthBrandHeader(),
-          const SizedBox(height: 34),
-
+          const SizedBox(height: 26),
           AuthCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AuthPageTitle(
                   badgeText: 'Employee Attendance',
+                  badgeIcon: PhosphorIconsDuotone.shieldCheck,
                   title: AppL10n.t(context, 'welcome_back'),
                   subtitle: AppL10n.t(context, 'welcome_sub'),
                 ),
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 24),
                 AuthTextField(
                   label: AppL10n.t(context, 'email_address'),
                   hintText: AppL10n.t(context, 'enter_email'),
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  icon: Icons.email_outlined,
+                  icon: PhosphorIconsDuotone.envelopeSimple,
+                  onChanged: (_) => _clearError(),
                 ),
                 const SizedBox(height: 16),
-
                 AuthTextField(
                   label: AppL10n.t(context, 'password'),
                   hintText: AppL10n.t(context, 'enter_password'),
                   controller: passwordController,
-                  icon: Icons.lock_outline_rounded,
+                  icon: PhosphorIconsDuotone.lockKey,
                   obscureText: isPasswordHidden,
+                  onChanged: (_) => _clearError(),
                   suffixIcon: IconButton(
                     onPressed: () {
                       setState(() {
-                        isPasswordHidden =
-                        !isPasswordHidden;
+                        isPasswordHidden = !isPasswordHidden;
                       });
                     },
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       isPasswordHidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: AppColors.textMuted,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      color: AppColors.textSoft,
+                      size: 20,
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 14),
-
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     // TODO: Wire Remember Me preference when session persistence options are added.
@@ -175,87 +156,85 @@ class _LoginPageState extends State<LoginPage> {
                             width: 1.4,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                            BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           onChanged: (value) {
                             setState(() {
-                              rememberMe =
-                                  value ?? false;
+                              rememberMe = value ?? false;
                             });
                           },
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Remember me',
-                          style: TextStyle(
+                          style: AppTypography.caption(
                             color: AppColors.textSoft,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ] else
                       const Spacer(),
-
-                    TextButton(
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                      ),
                       onPressed: () {
                         Navigator.of(context).pushNamed(
                           AppRoutes.forgotPassword,
                         );
                       },
-                      child: Text(
+                      icon: const PhosphorIcon(
+                        PhosphorIconsDuotone.keyhole,
+                        size: 15,
+                        color: AppColors.primaryDark,
+                      ),
+                      label: Text(
                         AppL10n.t(context, 'forgot_q'),
-                        style: const TextStyle(
+                        style: AppTypography.bodyBold(
                           color: AppColors.primaryDark,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        ).copyWith(fontSize: 13),
                       ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 24),
-
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  AuthInlineErrorBanner(
+                    message: _errorMessage!,
+                    onDismiss: _clearError,
+                  ),
+                ],
+                const SizedBox(height: 18),
                 PrimaryGradientButton(
                   text: isLoading
                       ? AppL10n.t(context, 'signing_in')
                       : AppL10n.t(context, 'sign_in'),
-                  icon: Icons.login_rounded,
-                  onPressed: () {
-                    if (!isLoading) {
-                      _handleLogin();
-                    }
-                  },
+                  icon: PhosphorIconsDuotone.signIn,
+                  isLoading: isLoading,
+                  onPressed: _handleLogin,
                 ),
-
                 // TODO: Re-enable Google Sign In once OAuth flow is connected to backend.
                 if (_enablePlaceholderAuthFlows) ...[
                   const SizedBox(height: 24),
                   const AuthDivider(),
                   const SizedBox(height: 18),
-
                   SocialAuthButton(
                     onTap: () {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Google Sign In will be connected later.',
-                          ),
-                          behavior:
-                          SnackBarBehavior.floating,
-                        ),
-                      );
+                      setState(() {
+                        _errorMessage = 'Google Sign In will be connected later.';
+                      });
                     },
                   ),
                 ],
               ],
             ),
           ),
-
           const SizedBox(height: 20),
           const _TermsAndPrivacyText(),
           // TODO: Re-enable Sign Up prompt once HR self-registration policy allows it.
@@ -274,33 +253,24 @@ class _TermsAndPrivacyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Text.rich(
         TextSpan(
           text: 'By signing in, you agree to our ',
-          style: TextStyle(
-            color: AppColors.textSoft,
-            fontSize: 12,
-            height: 1.5,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTypography.caption().copyWith(height: 1.5),
           children: [
             TextSpan(
               text: 'Terms',
-              style: TextStyle(
-                color: AppColors.primaryDark,
-                fontWeight: FontWeight.w900,
-              ),
+              style: AppTypography.caption(color: AppColors.primaryDark)
+                  .copyWith(fontWeight: FontWeight.w800),
             ),
-            TextSpan(text: ' & '),
+            const TextSpan(text: ' & '),
             TextSpan(
               text: 'Privacy Policy',
-              style: TextStyle(
-                color: AppColors.primaryDark,
-                fontWeight: FontWeight.w900,
-              ),
+              style: AppTypography.caption(color: AppColors.primaryDark)
+                  .copyWith(fontWeight: FontWeight.w800),
             ),
-            TextSpan(text: '.'),
+            const TextSpan(text: '.'),
           ],
         ),
         textAlign: TextAlign.center,
@@ -317,16 +287,11 @@ class _SignUpPrompt extends StatelessWidget {
     return Center(
       child: Wrap(
         alignment: WrapAlignment.center,
-        crossAxisAlignment:
-        WrapCrossAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text(
+          Text(
             "Don't have an account?",
-            style: TextStyle(
-              color: AppColors.textSoft,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppTypography.bodyBold(color: AppColors.textSoft),
           ),
           TextButton(
             onPressed: () {
@@ -334,13 +299,9 @@ class _SignUpPrompt extends StatelessWidget {
                 AppRoutes.signUp,
               );
             },
-            child: const Text(
+            child: Text(
               'Sign Up',
-              style: TextStyle(
-                color: AppColors.primaryDark,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-              ),
+              style: AppTypography.bodyBold(color: AppColors.primaryDark),
             ),
           ),
         ],

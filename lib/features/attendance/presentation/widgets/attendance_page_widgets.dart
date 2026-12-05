@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/attendance_record_model.dart';
 
 class AttendancePageTitle extends StatelessWidget {
@@ -9,30 +10,32 @@ class AttendancePageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        children: [
-          Text(
-            'Attendance',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
+    return Row(
+      children: [
+        const IconChip(
+          icon: PhosphorIconsDuotone.calendarCheck,
+          size: 44,
+          iconSize: 22,
+          borderRadius: 15,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Attendance Log',
+                style: AppTypography.titleLarge(),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Track daily check-in, hours, and monthly summary',
+                style: AppTypography.caption(),
+              ),
+            ],
           ),
-          SizedBox(height: 4),
-          Text(
-            'Track your attendance records and monthly summary',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSoft,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -51,41 +54,40 @@ class AttendanceMonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return GlassCard(
+      variant: GlassCardVariant.light,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      borderRadius: 20,
       child: Row(
         children: [
           _CircleIconButton(
-            icon: Icons.chevron_left_rounded,
+            icon: PhosphorIconsDuotone.caretLeft,
             onTap: onPrevious,
           ),
           Expanded(
-            child: Column(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  month,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textDark,
-                    letterSpacing: -0.2,
-                  ),
+                const PhosphorIcon(
+                  PhosphorIconsDuotone.calendarDots,
+                  size: 18,
+                  color: AppColors.primaryDark,
                 ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Monthly attendance period',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSoft,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    month,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.titleMedium().copyWith(fontSize: 15),
                   ),
                 ),
               ],
             ),
           ),
           _CircleIconButton(
-            icon: Icons.chevron_right_rounded,
+            icon: PhosphorIconsDuotone.caretRight,
             onTap: onNext,
           ),
         ],
@@ -95,7 +97,7 @@ class AttendanceMonthSelector extends StatelessWidget {
 }
 
 class _CircleIconButton extends StatelessWidget {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final VoidCallback onTap;
 
   const _CircleIconButton({
@@ -105,20 +107,28 @@ class _CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: const BoxDecoration(
-          color: AppColors.primaryLight,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.primaryDark,
-          size: 21,
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.16),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: PhosphorIcon(
+            icon,
+            color: AppColors.primaryDark,
+            size: 18,
+          ),
         ),
       ),
     );
@@ -141,121 +151,48 @@ class AttendanceSummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _SummaryCard(
-                value: presentCount.toString(),
-                label: 'Present',
-                icon: Icons.check_circle_rounded,
-                color: AppColors.statusPresent,
-                softColor: AppColors.statusPresentSoft,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _SummaryCard(
-                value: lateCount.toString(),
-                label: 'Late',
-                icon: Icons.access_time_filled_rounded,
-                color: AppColors.statusLate,
-                softColor: AppColors.statusLateSoft,
-              ),
-            ),
-          ],
+        Expanded(
+          child: StatTile(
+            value: presentCount.toString(),
+            label: 'Present',
+            icon: PhosphorIconsDuotone.checkCircle,
+            color: AppColors.statusPresent,
+            softColor: AppColors.statusPresentSoft,
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _SummaryCard(
-                value: absentCount.toString(),
-                label: 'Absent',
-                icon: Icons.cancel_rounded,
-                color: AppColors.statusAbsent,
-                softColor: AppColors.statusAbsentSoft,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _SummaryCard(
-                value: leaveCount.toString(),
-                label: 'Leave',
-                icon: Icons.event_busy_rounded,
-                color: AppColors.statusLeave,
-                softColor: AppColors.statusLeaveSoft,
-              ),
-            ),
-          ],
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatTile(
+            value: lateCount.toString(),
+            label: 'Late',
+            icon: PhosphorIconsDuotone.clock,
+            color: AppColors.statusLate,
+            softColor: AppColors.statusLateSoft,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatTile(
+            value: leaveCount.toString(),
+            label: 'Leave',
+            icon: PhosphorIconsDuotone.calendarBlank,
+            color: AppColors.statusLeave,
+            softColor: AppColors.statusLeaveSoft,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatTile(
+            value: absentCount.toString(),
+            label: 'Absent',
+            icon: PhosphorIconsDuotone.xCircle,
+            color: AppColors.statusAbsent,
+            softColor: AppColors.statusAbsentSoft,
+          ),
         ),
       ],
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final String value;
-  final String label;
-  final IconData icon;
-  final Color color;
-  final Color softColor;
-
-  const _SummaryCard({
-    required this.value,
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.softColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(14),
-      borderRadius: 18,
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: softColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSoft,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -272,10 +209,23 @@ class AttendanceFilterChips extends StatelessWidget {
     required this.onChanged,
   });
 
+  PhosphorDuotoneIconData _iconForFilter(String filter) {
+    switch (filter) {
+      case 'This Month':
+        return PhosphorIconsDuotone.calendarCheck;
+      case 'Last Month':
+        return PhosphorIconsDuotone.clockCounterClockwise;
+      case 'All':
+        return PhosphorIconsDuotone.infinity;
+      default:
+        return PhosphorIconsDuotone.slidersHorizontal;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: filters.length,
@@ -289,22 +239,33 @@ class AttendanceFilterChips extends StatelessWidget {
             onTap: () => onChanged(filter),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 15),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : AppColors.surface,
+                gradient: isActive ? AppColors.brandGradient : null,
+                color: isActive ? null : AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 border: Border.all(
                   color: isActive ? AppColors.primary : AppColors.border,
                 ),
+                boxShadow: isActive ? AppShadows.emeraldGlow : AppShadows.card,
               ),
-              child: Text(
-                filter,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isActive ? Colors.white : AppColors.textSoft,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PhosphorIcon(
+                    _iconForFilter(filter),
+                    size: 15,
+                    color: isActive ? Colors.white : AppColors.textSoft,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    filter,
+                    style: AppTypography.caption(
+                      color: isActive ? Colors.white : AppColors.textSoft,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
               ),
             ),
           );
@@ -327,37 +288,35 @@ class AttendanceRecordCard extends StatelessWidget {
     final statusColor = AppColors.statusColor(item.status);
     final statusSoftColor = AppColors.statusSoftColor(item.status);
 
-    return AppSurfaceCard(
+    return AppCard(
       padding: const EdgeInsets.all(14),
       borderRadius: 18,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 54,
-            height: 64,
+            width: 52,
+            height: 62,
             decoration: BoxDecoration(
               color: statusSoftColor,
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: statusColor.withValues(alpha: 0.16)),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   item.date,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                  style: AppTypography.tabular(
+                    size: 19,
+                    weight: FontWeight.w800,
                     color: statusColor,
                   ),
                 ),
                 Text(
                   item.day,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: statusColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTypography.caption(color: statusColor)
+                      .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -368,40 +327,53 @@ class AttendanceRecordCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _TimeColumn(label: 'Check In', value: item.checkIn),
-                    const SizedBox(width: 18),
-                    _TimeColumn(label: 'Check Out', value: item.checkOut),
-                    const Spacer(),
-                    AppStatusBadge(
-                      label: item.status,
-                      color: statusColor,
-                      backgroundColor: statusSoftColor,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          _TimeColumn(
+                            icon: PhosphorIconsDuotone.arrowDownLeft,
+                            iconColor: AppColors.statusPresent,
+                            label: 'In',
+                            value: item.checkIn,
+                          ),
+                          _TimeColumn(
+                            icon: PhosphorIconsDuotone.arrowUpRight,
+                            iconColor: AppColors.statusLate,
+                            label: 'Out',
+                            value: item.checkOut,
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    StatusChip.forStatus(item.status),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.schedule_rounded,
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.timer,
                       size: 14,
-                      color: AppColors.textSoft,
+                      color: AppColors.statusLeave,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       item.totalHours,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textDark,
-                        fontWeight: FontWeight.w700,
+                      style: AppTypography.tabular(
+                        size: 12,
+                        weight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Icon(
-                      Icons.location_on_rounded,
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.mapPin,
                       size: 14,
-                      color: AppColors.textSoft,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -409,9 +381,7 @@ class AttendanceRecordCard extends StatelessWidget {
                         item.location,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSoft,
+                        style: AppTypography.caption().copyWith(
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -428,14 +398,14 @@ class AttendanceRecordCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Row(
                       children: [
-                        Icon(
+                        PhosphorIcon(
                           item.lateMinutes > 0
-                              ? Icons.info_rounded
-                              : Icons.notes_rounded,
+                              ? PhosphorIconsDuotone.warningCircle
+                              : PhosphorIconsDuotone.note,
                           size: 14,
                           color: item.lateMinutes > 0
                               ? AppColors.statusLate
@@ -445,10 +415,8 @@ class AttendanceRecordCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item.note,
-                            style: const TextStyle(
+                            style: AppTypography.caption().copyWith(
                               fontSize: 11,
-                              color: AppColors.textSoft,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -466,10 +434,14 @@ class AttendanceRecordCard extends StatelessWidget {
 }
 
 class _TimeColumn extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
+  final Color iconColor;
   final String label;
   final String value;
 
   const _TimeColumn({
+    required this.icon,
+    required this.iconColor,
     required this.label,
     required this.value,
   });
@@ -479,23 +451,21 @@ class _TimeColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textDark,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PhosphorIcon(icon, size: 12, color: iconColor),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: AppTypography.caption().copyWith(fontSize: 10),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
         Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppColors.textSoft,
-            fontWeight: FontWeight.w600,
-          ),
+          value,
+          style: AppTypography.tabular(size: 14, weight: FontWeight.w800),
         ),
       ],
     );
@@ -507,27 +477,10 @@ class AttendanceEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const AppSurfaceCard(
-      padding: EdgeInsets.symmetric(vertical: 34, horizontal: 20),
-      child: Column(
-        children: [
-          Icon(
-            Icons.event_available_outlined,
-            size: 40,
-            color: AppColors.textMuted,
-          ),
-          SizedBox(height: 10),
-          Text(
-            'No attendance records yet.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSoft,
-            ),
-          ),
-        ],
-      ),
+    return const EmptyState(
+      icon: PhosphorIconsDuotone.calendarCheck,
+      title: 'No attendance records yet.',
+      subtitle: 'Try selecting another month or checking all records.',
     );
   }
 }

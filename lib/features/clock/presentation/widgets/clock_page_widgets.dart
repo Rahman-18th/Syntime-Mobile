@@ -1,209 +1,409 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/clock_status_model.dart';
 
-class ClockPageTitle extends StatelessWidget {
-  const ClockPageTitle({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        children: [
-          Text(
-            'Clock Attendance',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
-          ),
-          SizedBox(height: 4),
-          Text(
-            'Verify your attendance with GPS location and selfie',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSoft,
-            ),
-          ),
-        ],
-      ),
-    );
+/// Formats geofence distance cleanly (`34 m`, `1.5 km`, `157 km`).
+String formatClockDistance(double meters) {
+  if (meters < 1000) {
+    return '${meters.round()} m';
   }
+  final km = meters / 1000;
+  if (km < 10) {
+    return '${km.toStringAsFixed(1)} km';
+  }
+  return '${km.round()} km';
 }
 
-class ClockStatusCard extends StatelessWidget {
+class ClockPageHeader extends StatelessWidget {
   final ClockStatusModel status;
-  final String attendanceStatus;
-  final bool hasCheckedIn;
-  final bool hasCheckedOut;
-  final String? checkInTime;
-  final String? checkOutTime;
-  final String totalHoursText;
 
-  const ClockStatusCard({
+  const ClockPageHeader({
     super.key,
     required this.status,
-    required this.attendanceStatus,
-    required this.hasCheckedIn,
-    required this.hasCheckedOut,
-    required this.checkInTime,
-    required this.checkOutTime,
-    required this.totalHoursText,
   });
 
   @override
   Widget build(BuildContext context) {
-    final checkIn = checkInTime ?? status.checkInTime;
-    final checkOut = checkOutTime ?? status.checkOutTime;
-    final total = totalHoursText;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF0E885E),
-            AppColors.primaryDark,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Column(
+      children: [
+        Text(
+          'Attendance',
+          style: AppTypography.titleLarge().copyWith(fontSize: 22),
         ),
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        boxShadow: AppShadows.emeraldGlow,
-      ),
+        const SizedBox(height: 8),
+        StatusChip(
+          label: '${status.shiftName} • ${status.shiftTime}',
+          icon: PhosphorIconsDuotone.calendarDots,
+          color: AppColors.primaryDark,
+          backgroundColor: AppColors.primaryLight,
+        ),
+      ],
+    );
+  }
+}
+
+class ClockCircularHeroAction extends StatefulWidget {
+  final ClockStatusModel status;
+  final bool canSubmit;
+  final bool isSubmitting;
+  final String buttonText;
+  final String statusSubtitle;
+  final bool isSubtitleWarning;
+  final VoidCallback onTap;
+
+  const ClockCircularHeroAction({
+    super.key,
+    required this.status,
+    required this.canSubmit,
+    required this.isSubmitting,
+    required this.buttonText,
+    required this.statusSubtitle,
+    required this.isSubtitleWarning,
+    required this.onTap,
+  });
+
+  @override
+  State<ClockCircularHeroAction> createState() =>
+      _ClockCircularHeroActionState();
+}
+
+class _ClockCircularHeroActionState extends State<ClockCircularHeroAction> {
+  late DateTime _now;
+  Timer? _timer;
+  bool _isPressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted) return;
+      final current = DateTime.now();
+      if (current.minute != _now.minute || current.hour != _now.hour) {
+        setState(() => _now = current);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String get _clockString {
+    final h = _now.hour.toString().padLeft(2, '0');
+    final m = _now.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = widget.status.hasCheckedOut;
+    final activeColors = completed
+        ? const [AppColors.primaryLight, AppColors.primaryMint]
+        : widget.canSubmit
+            ? const [AppColors.primaryBright, AppColors.primaryDark]
+            : const [Color(0xFF5D8474), Color(0xFF3E6354)];
+
+    final PhosphorDuotoneIconData centerIcon;
+    if (completed) {
+      centerIcon = PhosphorIconsDuotone.sealCheck;
+    } else if (!widget.status.hasCheckedIn) {
+      centerIcon = PhosphorIconsDuotone.fingerprint;
+    } else {
+      centerIcon = PhosphorIconsDuotone.signOut;
+    }
+
+    return GlassCard(
+      variant: GlassCardVariant.light,
+      borderRadius: AppRadius.hero,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Today Attendance',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 5,
-                ),
+          AnimatedScale(
+            scale: _isPressed && !widget.isSubmitting ? 0.96 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: GestureDetector(
+              onTapDown: (_) => setState(() => _isPressed = true),
+              onTapCancel: () => setState(() => _isPressed = false),
+              onTapUp: (_) => setState(() => _isPressed = false),
+              onTap: widget.isSubmitting ? null : widget.onTap,
+              child: Container(
+                width: 174,
+                height: 174,
+                padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  shape: BoxShape.circle,
+                  color: (widget.canSubmit
+                          ? AppColors.primaryBright
+                          : AppColors.primary)
+                      .withValues(alpha: 0.14),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 1.4,
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: hasCheckedIn
-                            ? const Color(0xFF6EE7B7)
-                            : const Color(0xFFFDE68A),
-                        shape: BoxShape.circle,
-                      ),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: activeColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      attendanceStatus,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                    boxShadow: widget.canSubmit && !completed
+                        ? AppShadows.emeraldGlow
+                        : AppShadows.card,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (widget.isSubmitting)
+                        const SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: Colors.white,
+                          ),
+                        )
+                      else
+                        PhosphorIcon(
+                          centerIcon,
+                          size: 44,
+                          color:
+                              completed ? AppColors.primaryDark : Colors.white,
+                          duotoneSecondaryOpacity: 0.34,
+                        ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text(
+                          widget.isSubmitting
+                              ? 'Submitting...'
+                              : widget.buttonText,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: AppTypography.titleMedium(
+                            color: completed
+                                ? AppColors.primaryDark
+                                : Colors.white,
+                          ).copyWith(fontSize: completed ? 13 : 16),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _clockString,
+            style: AppTypography.display().copyWith(fontSize: 34),
           ),
           const SizedBox(height: 6),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.schedule_rounded,
-                color: Colors.white70,
-                size: 14,
+              PhosphorIcon(
+                widget.isSubtitleWarning
+                    ? PhosphorIconsDuotone.info
+                    : PhosphorIconsDuotone.shieldCheck,
+                size: 15,
+                color: widget.isSubtitleWarning
+                    ? AppColors.textSoft
+                    : AppColors.primaryDark,
               ),
               const SizedBox(width: 6),
-              Expanded(
+              Flexible(
                 child: Text(
-                  '${status.shiftName} • ${status.shiftTime}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  widget.statusSubtitle,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.caption(
+                    color: widget.isSubtitleWarning
+                        ? AppColors.textSoft
+                        : AppColors.primaryDark,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
+        ],
+      ),
+    );
+  }
+}
+
+class ClockReadinessChips extends StatelessWidget {
+  final bool isLocationReady;
+  final bool isLoadingLocation;
+  final String locationLabel;
+  final bool isSelfieReady;
+  final VoidCallback onLocationTap;
+  final VoidCallback onSelfieTap;
+
+  const ClockReadinessChips({
+    super.key,
+    required this.isLocationReady,
+    required this.isLoadingLocation,
+    required this.locationLabel,
+    required this.isSelfieReady,
+    required this.onLocationTap,
+    required this.onSelfieTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ReadinessChip(
+            icon: isLoadingLocation
+                ? PhosphorIconsDuotone.gpsFix
+                : isLocationReady
+                    ? PhosphorIconsDuotone.checkCircle
+                    : PhosphorIconsDuotone.mapPin,
+            label: locationLabel,
+            isReady: isLocationReady,
+            isNeutral: isLoadingLocation,
+            onTap: onLocationTap,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _ReadinessChip(
+            icon: isSelfieReady
+                ? PhosphorIconsDuotone.checkCircle
+                : PhosphorIconsDuotone.camera,
+            label: isSelfieReady ? '2. Selfie ready' : '2. Take selfie',
+            isReady: isSelfieReady,
+            isNeutral: false,
+            onTap: onSelfieTap,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReadinessChip extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
+  final String label;
+  final bool isReady;
+  final bool isNeutral;
+  final VoidCallback onTap;
+
+  const _ReadinessChip({
+    required this.icon,
+    required this.label,
+    required this.isReady,
+    required this.isNeutral,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = isReady
+        ? AppColors.primaryDark
+        : isNeutral
+            ? AppColors.textSoft
+            : AppColors.statusLate;
+    final Color bg = isReady
+        ? AppColors.primaryLight
+        : isNeutral
+            ? AppColors.surface
+            : AppColors.warningSoft;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: fg.withValues(alpha: 0.22)),
+          boxShadow: AppShadows.card,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            PhosphorIcon(icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption(color: fg).copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Check In',
-                    value: checkIn,
-                    icon: Icons.login_rounded,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 30,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Check Out',
-                    value: checkOut,
-                    icon: Icons.logout_rounded,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 30,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                Expanded(
-                  child: _AttendanceTimeItem(
-                    label: 'Total',
-                    value: total,
-                    icon: Icons.timer_rounded,
-                  ),
-                ),
-              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ClockSummaryStrip extends StatelessWidget {
+  final String checkInTime;
+  final String checkOutTime;
+  final String totalHours;
+
+  const ClockSummaryStrip({
+    super.key,
+    required this.checkInTime,
+    required this.checkOutTime,
+    required this.totalHours,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      borderRadius: 18,
+      child: Row(
+        children: [
+          Expanded(
+            child: _StripMetric(
+              icon: PhosphorIconsDuotone.arrowDownLeft,
+              iconColor: AppColors.statusPresent,
+              label: 'Clock In',
+              value: checkInTime,
+            ),
+          ),
+          Container(width: 1, height: 32, color: AppColors.border),
+          Expanded(
+            child: _StripMetric(
+              icon: PhosphorIconsDuotone.arrowUpRight,
+              iconColor: AppColors.statusLate,
+              label: 'Clock Out',
+              value: checkOutTime,
+            ),
+          ),
+          Container(width: 1, height: 32, color: AppColors.border),
+          Expanded(
+            child: _StripMetric(
+              icon: PhosphorIconsDuotone.timer,
+              iconColor: AppColors.statusLeave,
+              label: 'Work Hours',
+              value: totalHours,
             ),
           ),
         ],
@@ -212,15 +412,17 @@ class ClockStatusCard extends StatelessWidget {
   }
 }
 
-class _AttendanceTimeItem extends StatelessWidget {
+class _StripMetric extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
+  final Color iconColor;
   final String label;
   final String value;
-  final IconData icon;
 
-  const _AttendanceTimeItem({
+  const _StripMetric({
+    required this.icon,
+    required this.iconColor,
     required this.label,
     required this.value,
-    required this.icon,
   });
 
   @override
@@ -231,29 +433,143 @@ class _AttendanceTimeItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white70, size: 13),
+            PhosphorIcon(icon, size: 12, color: iconColor),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption().copyWith(fontSize: 11),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            fontFeatures: [FontFeature.tabularFigures()],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: AppTypography.tabular(size: 15, weight: FontWeight.w800),
           ),
         ),
       ],
+    );
+  }
+}
+
+class ClockVerificationTabBar extends StatelessWidget {
+  final int selectedIndex;
+  final bool isLocationReady;
+  final bool isSelfieReady;
+  final ValueChanged<int> onChanged;
+
+  const ClockVerificationTabBar({
+    super.key,
+    required this.selectedIndex,
+    required this.isLocationReady,
+    required this.isSelfieReady,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _tabItem(
+            index: 0,
+            icon: PhosphorIconsDuotone.mapTrifold,
+            label: 'GPS Location',
+            isDone: isLocationReady,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _tabItem(
+            index: 1,
+            icon: PhosphorIconsDuotone.camera,
+            label: 'Selfie Photo',
+            isDone: isSelfieReady,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tabItem({
+    required int index,
+    required PhosphorDuotoneIconData icon,
+    required String label,
+    required bool isDone,
+  }) {
+    final isActive = selectedIndex == index;
+    final content = Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          PhosphorIcon(
+            icon,
+            size: 17,
+            color: isActive ? AppColors.primaryDark : AppColors.textSoft,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption(
+                color: isActive ? AppColors.primaryDark : AppColors.textSoft,
+              ).copyWith(
+                fontSize: 12.5,
+                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+          if (isDone) ...[
+            const SizedBox(width: 5),
+            const PhosphorIcon(
+              PhosphorIconsDuotone.checkCircle,
+              size: 15,
+              color: AppColors.primary,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (isActive) {
+      return Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => onChanged(index),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
+              boxShadow: AppShadows.card,
+            ),
+            child: content,
+          ),
+        ),
+      );
+    }
+
+    return GlassCard(
+      variant: GlassCardVariant.light,
+      borderRadius: 16,
+      padding: EdgeInsets.zero,
+      onTap: () => onChanged(index),
+      child: content,
     );
   }
 }
@@ -265,7 +581,6 @@ class ClockLocationMapCard extends StatefulWidget {
   final bool isLoadingLocation;
   final String? locationError;
   final double distanceMeters;
-  final bool isInsideRadius;
   final VoidCallback onRefreshLocation;
 
   const ClockLocationMapCard({
@@ -276,7 +591,6 @@ class ClockLocationMapCard extends StatefulWidget {
     required this.isLoadingLocation,
     required this.locationError,
     required this.distanceMeters,
-    required this.isInsideRadius,
     required this.onRefreshLocation,
   });
 
@@ -310,63 +624,55 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
 
   @override
   Widget build(BuildContext context) {
-    final locationStatusText = !widget.status.hasOfficeLocation
-        ? 'Office GPS location is not configured'
-        : widget.userPoint == null
-            ? 'Waiting for location'
-            : widget.isInsideRadius
-                ? 'Inside office radius'
-                : 'Outside office radius';
+    final String? alertMessage = !widget.status.hasOfficeLocation
+        ? 'Office GPS location is not configured.'
+        : widget.locationError;
 
-    final locationColor = !widget.status.hasOfficeLocation
-        ? AppColors.statusRejected
-        : widget.userPoint == null
-            ? AppColors.textSoft
-            : widget.isInsideRadius
-                ? AppColors.statusApproved
-                : AppColors.statusRejected;
-
-    return AppSurfaceCard(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              const IconChip(
+                icon: PhosphorIconsDuotone.crosshair,
+                size: 34,
+                iconSize: 18,
+                borderRadius: 11,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
                   'Location Verification',
-                  style: TextStyle(
-                    color: AppColors.textDark,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.titleMedium().copyWith(fontSize: 15),
                 ),
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 onTap: widget.onRefreshLocation,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.my_location_rounded,
+                      const PhosphorIcon(
+                        PhosphorIconsDuotone.arrowsClockwise,
                         color: AppColors.primaryDark,
                         size: 14,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
                         'Refresh',
-                        style: TextStyle(
+                        style: AppTypography.caption(
                           color: AppColors.primaryDark,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -374,11 +680,11 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: SizedBox(
-              height: 205,
+              height: 196,
               child: Stack(
                 children: [
                   FlutterMap(
@@ -415,7 +721,7 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
                               width: 46,
                               height: 46,
                               child: const _MapMarker(
-                                icon: Icons.apartment_rounded,
+                                icon: PhosphorIconsDuotone.buildings,
                                 color: AppColors.primaryDark,
                               ),
                             ),
@@ -425,7 +731,7 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
                               width: 46,
                               height: 46,
                               child: const _MapMarker(
-                                icon: Icons.person_pin_circle_rounded,
+                                icon: PhosphorIconsDuotone.mapPin,
                                 color: AppColors.statusLeave,
                               ),
                             ),
@@ -451,21 +757,14 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.location_on_rounded,
-                  color: AppColors.primaryDark,
-                  size: 20,
-                ),
+              const IconChip(
+                icon: PhosphorIconsDuotone.buildings,
+                size: 38,
+                iconSize: 19,
+                borderRadius: 12,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -474,22 +773,18 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
                   children: [
                     Text(
                       widget.status.officeName,
-                      style: const TextStyle(
-                        color: AppColors.textDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyBold(),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       widget.userPoint == null
                           ? widget.status.officeAddress
-                          : '${widget.distanceMeters.toStringAsFixed(0)}m from office • ${widget.status.officeAddress}',
+                          : '${formatClockDistance(widget.distanceMeters)} from office • ${widget.status.officeAddress}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSoft,
-                        fontSize: 12,
+                      style: AppTypography.caption().copyWith(
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -498,41 +793,37 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: locationColor.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  widget.userPoint == null
-                      ? Icons.location_searching_rounded
-                      : widget.isInsideRadius
-                          ? Icons.verified_rounded
-                          : Icons.warning_rounded,
-                  color: locationColor,
-                  size: 18,
+          if (alertMessage != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.danger.withValues(alpha: 0.22),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.locationError ?? locationStatusText,
-                    style: TextStyle(
-                      color: widget.locationError == null
-                          ? locationColor
-                          : AppColors.statusRejected,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+              ),
+              child: Row(
+                children: [
+                  const PhosphorIcon(
+                    PhosphorIconsDuotone.warningCircle,
+                    color: AppColors.danger,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      alertMessage,
+                      style: AppTypography.caption(color: AppColors.danger)
+                          .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -540,7 +831,7 @@ class _ClockLocationMapCardState extends State<ClockLocationMapCard> {
 }
 
 class _MapMarker extends StatelessWidget {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final Color color;
 
   const _MapMarker({
@@ -550,17 +841,19 @@ class _MapMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
-      icon,
-      color: color,
-      size: 42,
-      shadows: [
-        Shadow(
-          color: Colors.black.withValues(alpha: 0.22),
-          blurRadius: 8,
-          offset: const Offset(0, 4),
-        ),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+        boxShadow: AppShadows.card,
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: PhosphorIcon(
+        icon,
+        color: color,
+        size: 24,
+      ),
     );
   }
 }
@@ -579,31 +872,35 @@ class ClockSelfieCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasSelfie = selfieBytes != null;
 
-    return AppSurfaceCard(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              const IconChip(
+                icon: PhosphorIconsDuotone.userFocus,
+                size: 34,
+                iconSize: 18,
+                borderRadius: 11,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
                   'Selfie Verification',
-                  style: TextStyle(
-                    color: AppColors.textDark,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.titleMedium().copyWith(fontSize: 15),
                 ),
               ),
               if (hasSelfie)
-                const AppStatusBadge(
+                const StatusChip(
                   label: 'Captured',
+                  icon: PhosphorIconsDuotone.checkCircle,
                   color: AppColors.primaryDark,
                   backgroundColor: AppColors.primaryLight,
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
@@ -627,33 +924,23 @@ class ClockSelfieCard extends StatelessWidget {
                       Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primaryLight,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.face_retouching_natural_rounded,
-                              color: AppColors.primaryDark,
-                              size: 28,
-                            ),
+                          const IconChip(
+                            icon: PhosphorIconsDuotone.camera,
+                            size: 56,
+                            iconSize: 26,
+                            borderRadius: 20,
                           ),
-                          const SizedBox(height: 12),
-                          const Text(
+                          const SizedBox(height: 10),
+                          Text(
                             'Tap to capture selfie',
-                            style: TextStyle(
-                              color: AppColors.textDark,
+                            style: AppTypography.bodyBold().copyWith(
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Front camera required for attendance',
-                            style: TextStyle(
-                              color: AppColors.textSoft,
+                            style: AppTypography.caption().copyWith(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
@@ -682,13 +969,17 @@ class ClockSelfieCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             height: 48,
             child: OutlinedButton.icon(
               onPressed: onTakeSelfie,
-              icon: const Icon(Icons.camera_alt_rounded, size: 19),
+              icon: const PhosphorIcon(
+                PhosphorIconsDuotone.cameraRotate,
+                size: 19,
+                color: AppColors.primaryDark,
+              ),
               label: Text(
                 hasSelfie ? 'Retake Selfie' : 'Take Selfie',
               ),
@@ -716,7 +1007,6 @@ class _CornerReticlePainter extends CustomPainter {
     const leg = 20.0;
     const radius = 8.0;
 
-    // Top-left
     canvas.drawPath(
       Path()
         ..moveTo(0, leg)
@@ -726,7 +1016,6 @@ class _CornerReticlePainter extends CustomPainter {
       paint,
     );
 
-    // Top-right
     canvas.drawPath(
       Path()
         ..moveTo(size.width - leg, 0)
@@ -736,7 +1025,6 @@ class _CornerReticlePainter extends CustomPainter {
       paint,
     );
 
-    // Bottom-left
     canvas.drawPath(
       Path()
         ..moveTo(0, size.height - leg)
@@ -746,13 +1034,16 @@ class _CornerReticlePainter extends CustomPainter {
       paint,
     );
 
-    // Bottom-right
     canvas.drawPath(
       Path()
         ..moveTo(size.width - leg, size.height)
         ..lineTo(size.width - radius, size.height)
         ..quadraticBezierTo(
-            size.width, size.height, size.width, size.height - radius)
+          size.width,
+          size.height,
+          size.width,
+          size.height - radius,
+        )
         ..lineTo(size.width, size.height - leg),
       paint,
     );

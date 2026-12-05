@@ -1,14 +1,15 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/announcement_model.dart';
 import '../../data/models/attendance_log_model.dart';
 import '../../data/models/attendance_summary_model.dart';
 import '../../data/repositories/home_repository.dart';
-import '../../../../core/l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
 import '../widgets/home_page_widgets.dart';
 
 class HomePage extends StatefulWidget {
@@ -22,24 +23,17 @@ class HomePage extends StatefulWidget {
   });
 
   @override
-  State<HomePage> createState() =>
-      _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  final HomeRepository _repository =
-  const HomeRepository();
+  final HomeRepository _repository = const HomeRepository();
 
   AttendanceSummaryModel? _summary;
-
-  List<AttendanceLogModel> _attendanceLogs =
-  [];
-
-  List<AnnouncementModel> _announcements =
-  [];
+  List<AttendanceLogModel> _attendanceLogs = [];
+  List<AnnouncementModel> _announcements = [];
 
   bool _isLoading = true;
-
   String? _errorMessage;
 
   @override
@@ -84,42 +78,23 @@ class _HomePageState extends State<HomePage> {
         _repository.getAnnouncements(),
       ]);
 
-      final summary =
-      results[0]
-      as AttendanceSummaryModel;
-
-      final attendanceLogs =
-      results[1]
-      as List<AttendanceLogModel>;
-
-      final announcements =
-      results[2]
-      as List<AnnouncementModel>;
+      final summary = results[0] as AttendanceSummaryModel;
+      final attendanceLogs = results[1] as List<AttendanceLogModel>;
+      final announcements = results[2] as List<AnnouncementModel>;
 
       if (!mounted) return;
 
       setState(() {
         _summary = summary;
-
-        _attendanceLogs =
-            attendanceLogs;
-
-        _announcements =
-            announcements;
-
+        _attendanceLogs = attendanceLogs;
+        _announcements = announcements;
         _isLoading = false;
       });
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error
-            .toString()
-            .replaceFirst(
-          'Exception: ',
-          '',
-        );
-
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -132,231 +107,105 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding:
-          const EdgeInsets.all(
-            24,
-          ),
-          child: Column(
-            mainAxisSize:
-            MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons
-                    .error_outline_rounded,
-                size: 48,
-                color:
-                AppColors.danger,
-              ),
-
-              const SizedBox(
-                height: 12,
-              ),
-
-              Text(
-                _errorMessage!,
-                textAlign:
-                TextAlign.center,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textDark,
-                  fontWeight:
-                  FontWeight.w700,
-                ),
-              ),
-
-              const SizedBox(
-                height: 16,
-              ),
-
-              FilledButton(
-                onPressed:
-                _loadDashboard,
-                child:
-                const Text(
-                  'Retry',
-                ),
-              ),
-            ],
-          ),
-        ),
+      return ErrorState(
+        message: _errorMessage!,
+        retryLabel: AppL10n.t(context, 'retry'),
+        onRetry: _loadDashboard,
       );
     }
 
     final summary = _summary!;
+    final isIndonesian = AppL10n.t(context, 'nav_home') == 'Beranda';
+    final noticeCountText = _announcements.isEmpty
+        ? ''
+        : '${_announcements.length} ${_announcements.length == 1 ? 'notice' : 'notices'}';
 
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: _loadDashboard,
-      child:
-      SingleChildScrollView(
-        physics:
-        const AlwaysScrollableScrollPhysics(),
-        padding:
-        const EdgeInsets.fromLTRB(
-          12,
-          18,
-          12,
-          120,
-        ),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
         child: Column(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            HomeHeader(
+            HomeCurvedHeroSection(
               summary: summary,
-              onNotificationTap:
-                  () async {
-                await Navigator.of(
-                  context,
-                ).pushNamed(
-                  AppRoutes
-                      .notifications,
+              onNotificationTap: () async {
+                await Navigator.of(context).pushNamed(
+                  AppRoutes.notifications,
                 );
 
-                if (!mounted) {
-                  return;
-                }
-
+                if (!mounted) return;
                 await _loadDashboard();
               },
-            ),
-
-            const SizedBox(
-              height: 22,
-            ),
-
-            HomeTodayAttendanceCard(
-              summary: summary,
+              onShiftTap: () {
+                Navigator.of(context).pushNamed(
+                  AppRoutes.scheduleDetail,
+                );
+              },
               onClockTap: () {
                 widget.onOpenTab?.call(2);
               },
             ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HomeQuickActions(
+                    onOpenTab: widget.onOpenTab,
+                    onScheduleTap: () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.scheduleDetail,
+                      );
+                    },
+                    onPayslipTap: () async {
+                      await Navigator.of(context).pushNamed(
+                        AppRoutes.payslip,
+                      );
 
-            const SizedBox(
-              height: 16,
-            ),
-
-            HomeTodayShiftCard(
-              summary: summary,
-              onTap: () {
-                Navigator.of(
-                  context,
-                ).pushNamed(
-                  AppRoutes
-                      .scheduleDetail,
-                );
-              },
-            ),
-
-            const SizedBox(
-              height: 12,
-            ),
-
-            HomeQuickActions(
-              onOpenTab:
-              widget.onOpenTab,
-              onPayslipTap:
-                  () async {
-                await Navigator.of(
-                  context,
-                ).pushNamed(
-                  AppRoutes.payslip,
-                );
-
-                if (!mounted) {
-                  return;
-                }
-
-                await _loadDashboard();
-              },
-            ),
-
-            const SizedBox(
-              height: 18,
-            ),
-
-            HomeMonthlyOverviewCard(
-              summary: summary,
-            ),
-
-            const SizedBox(
-              height: 18,
-            ),
-
-            HomeSectionHeader(
-              title: AppL10n.t(context, 'nav_home') == 'Beranda'
-                  ? 'Pengumuman HR'
-                  : 'HR Announcement',
-              action: _announcements.isEmpty
-                  ? ''
-                  : '${_announcements.length}',
-            ),
-
-            const SizedBox(
-              height: 12,
-            ),
-
-            HomeAnnouncementList(
-              items:
-              _announcements,
-            ),
-
-            const SizedBox(
-              height: 18,
-            ),
-
-            HomeSectionHeader(
-              title:
-              'Recent Attendance',
-              action: 'See all',
-              onActionTap: () {
-                widget.onOpenTab
-                    ?.call(1);
-              },
-            ),
-
-            const SizedBox(
-              height: 12,
-            ),
-
-            if (_attendanceLogs
-                .isEmpty)
-              const HomeWhiteCard(
-                child: Center(
-                  child: Text(
-                    'No attendance history yet.',
-                    style:
-                    TextStyle(
-                      color:
-                      AppColors
-                          .textSoft,
-                      fontWeight:
-                      FontWeight
-                          .w700,
+                      if (!mounted) return;
+                      await _loadDashboard();
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  HomeMonthlyOverviewCard(summary: summary),
+                  const SizedBox(height: 20),
+                  SectionHeader(
+                    icon: PhosphorIconsDuotone.megaphoneSimple,
+                    title: isIndonesian ? 'Pengumuman HR' : 'HR Announcement',
+                    actionLabel: noticeCountText,
+                  ),
+                  const SizedBox(height: 10),
+                  HomeAnnouncementList(items: _announcements),
+                  const SizedBox(height: 20),
+                  SectionHeader(
+                    icon: PhosphorIconsDuotone.clockCounterClockwise,
+                    title: isIndonesian ? 'Absensi Terbaru' : 'Recent Attendance',
+                    actionLabel: isIndonesian ? 'Lihat semua' : 'See all',
+                    onActionTap: () {
+                      widget.onOpenTab?.call(1);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  if (_attendanceLogs.isEmpty)
+                    const EmptyState(
+                      icon: PhosphorIconsDuotone.calendarCheck,
+                      title: 'No attendance history yet.',
+                      subtitle: 'Your recent check-in activity will show here.',
+                    )
+                  else
+                    ..._attendanceLogs.map(
+                      (item) => HomeRecentAttendanceCard(item: item),
                     ),
-                  ),
-                ),
-              )
-            else
-              ..._attendanceLogs.map(
-                    (item) => Padding(
-                  padding:
-                  const EdgeInsets
-                      .only(
-                    bottom: 4,
-                  ),
-                  child:
-                  HomeRecentAttendanceCard(
-                    item: item,
-                  ),
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-

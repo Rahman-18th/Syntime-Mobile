@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 import '../widgets/profile_setting_widgets.dart';
 
@@ -20,17 +22,26 @@ class SecurityPage extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(14),
+            gradient: AppColors.heroGradient,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            boxShadow: AppShadows.emeraldGlow,
           ),
           child: Row(
             children: [
-              const CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.white24,
-                child: Icon(
-                  Icons.verified_user_outlined,
-                  color: Colors.white,
+              GlassCard(
+                variant: GlassCardVariant.emeraldHero,
+                borderRadius: 16,
+                padding: EdgeInsets.zero,
+                child: const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.shieldCheck,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -40,19 +51,13 @@ class SecurityPage extends StatelessWidget {
                   children: [
                     Text(
                       AppL10n.t(context, 'account_protected'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: AppTypography.titleMedium(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       AppL10n.t(context, 'account_protected_sub'),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                      style: AppTypography.caption(
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -62,50 +67,57 @@ class SecurityPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        ProfileSectionTitle(title: AppL10n.t(context, 'security_settings')),
+        ProfileSectionTitle(
+          title: AppL10n.t(context, 'security_settings'),
+          icon: PhosphorIconsDuotone.lockKey,
+        ),
         ProfileSectionCard(
           children: [
             ProfileInfoTile(
-              icon: Icons.password_rounded,
+              icon: PhosphorIconsDuotone.password,
               title: AppL10n.t(context, 'change_password'),
               value: AppL10n.t(context, 'change_password_sub'),
-              trailing: const Icon(
-                Icons.chevron_right_rounded,
+              trailing: const PhosphorIcon(
+                PhosphorIconsDuotone.caretRight,
                 color: AppColors.textMuted,
+                size: 18,
               ),
               onTap: () => _openChangePasswordDialog(context),
             ),
             if (_enableAdvancedSecurityV2) ...[
               const Divider(height: 1),
               ProfileInfoTile(
-                icon: Icons.pin_outlined,
+                icon: PhosphorIconsDuotone.keyhole,
                 title: 'Security PIN',
                 value: 'Set app PIN protection',
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
+                trailing: const PhosphorIcon(
+                  PhosphorIconsDuotone.caretRight,
                   color: AppColors.textMuted,
+                  size: 18,
                 ),
                 onTap: () => _showMessage(context, 'Security PIN opened.'),
               ),
               const Divider(height: 1),
               ProfileInfoTile(
-                icon: Icons.fingerprint_rounded,
+                icon: PhosphorIconsDuotone.fingerprint,
                 title: 'Biometric Login',
                 value: 'Fingerprint or face recognition',
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
+                trailing: const PhosphorIcon(
+                  PhosphorIconsDuotone.caretRight,
                   color: AppColors.textMuted,
+                  size: 18,
                 ),
                 onTap: () => _showMessage(context, 'Biometric login opened.'),
               ),
               const Divider(height: 1),
               ProfileInfoTile(
-                icon: Icons.devices_other_rounded,
+                icon: PhosphorIconsDuotone.devices,
                 title: 'Active Devices',
                 value: 'Manage signed-in devices',
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
+                trailing: const PhosphorIcon(
+                  PhosphorIconsDuotone.caretRight,
                   color: AppColors.textMuted,
+                  size: 18,
                 ),
                 onTap: () => _showMessage(context, 'Active devices opened.'),
               ),
@@ -120,17 +132,17 @@ class SecurityPage extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () =>
                   _showMessage(context, 'Logout from all devices requested.'),
-              icon: const Icon(Icons.logout_rounded, size: 19),
+              icon: const PhosphorIcon(
+                PhosphorIconsDuotone.signOut,
+                size: 19,
+                color: AppColors.danger,
+              ),
               label: const Text('Logout from All Devices'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
                 side: const BorderSide(color: AppColors.danger),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
@@ -225,9 +237,20 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text(
-        'Change Password',
-        style: TextStyle(fontWeight: FontWeight.w900),
+      title: Row(
+        children: [
+          const IconChip(
+            icon: PhosphorIconsDuotone.lockKey,
+            size: 36,
+            iconSize: 18,
+            borderRadius: 12,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Change Password',
+            style: AppTypography.titleMedium(),
+          ),
+        ],
       ),
       content: SingleChildScrollView(
         child: Form(
@@ -240,11 +263,25 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 obscureText: _hideCurrent,
                 decoration: InputDecoration(
                   labelText: 'Current Password',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.lock,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 42,
+                    minHeight: 42,
+                  ),
                   suffixIcon: IconButton(
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       _hideCurrent
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      size: 19,
+                      color: AppColors.textSoft,
                     ),
                     onPressed: () =>
                         setState(() => _hideCurrent = !_hideCurrent),
@@ -263,11 +300,25 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 obscureText: _hideNew,
                 decoration: InputDecoration(
                   labelText: 'New Password',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.lockKey,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 42,
+                    minHeight: 42,
+                  ),
                   suffixIcon: IconButton(
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       _hideNew
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      size: 19,
+                      color: AppColors.textSoft,
                     ),
                     onPressed: () => setState(() => _hideNew = !_hideNew),
                   ),
@@ -288,11 +339,25 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 obscureText: _hideConfirm,
                 decoration: InputDecoration(
                   labelText: 'Confirm New Password',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.shieldCheck,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 42,
+                    minHeight: 42,
+                  ),
                   suffixIcon: IconButton(
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       _hideConfirm
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      size: 19,
+                      color: AppColors.textSoft,
                     ),
                     onPressed: () =>
                         setState(() => _hideConfirm = !_hideConfirm),
@@ -309,11 +374,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 const SizedBox(height: 12),
                 Text(
                   _errorText!,
-                  style: const TextStyle(
-                    color: AppColors.danger,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTypography.caption(color: AppColors.danger),
                 ),
               ],
             ],
@@ -326,6 +387,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 42)),
           onPressed: _isSaving ? null : _submit,
           child: Text(_isSaving ? 'Saving...' : 'Save'),
         ),

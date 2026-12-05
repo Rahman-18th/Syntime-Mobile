@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
@@ -16,6 +18,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   final TextEditingController emailController = TextEditingController();
   bool isLoading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -30,17 +33,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
     if (email.isEmpty || !emailRegex.hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid email address.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      setState(() {
+        _errorMessage = 'Please enter a valid email address.';
+      });
       return;
     }
 
     setState(() {
       isLoading = true;
+      _errorMessage = null;
     });
 
     try {
@@ -63,15 +64,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       );
     } catch (error) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.toString().replaceFirst('Exception: ', ''),
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -88,41 +83,50 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AuthBackButton(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          const AppAuthStepIndicator(currentStep: 1),
+          const SizedBox(height: 22),
           const AuthIllustrationBadge(
-            icon: Icons.lock_reset_rounded,
+            icon: PhosphorIconsDuotone.keyhole,
           ),
-          const SizedBox(height: 28),
-
+          const SizedBox(height: 24),
           AuthCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AuthPageTitle(
                   badgeText: 'Account Recovery',
+                  badgeIcon: PhosphorIconsDuotone.shieldCheck,
                   title: 'Forgot password',
                   subtitle:
                       'Enter your email address and we will send a 6-digit verification code to reset your password.',
                 ),
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 24),
                 AuthTextField(
                   label: 'Email Address',
                   hintText: 'Enter your email',
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  icon: Icons.email_outlined,
-                ),
-                const SizedBox(height: 24),
-
-                PrimaryGradientButton(
-                  text: isLoading ? 'Sending...' : 'Send Code',
-                  icon: Icons.mark_email_read_rounded,
-                  onPressed: () {
-                    if (!isLoading) {
-                      _sendCode();
+                  icon: PhosphorIconsDuotone.envelopeSimple,
+                  onChanged: (_) {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
                     }
                   },
+                ),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  AuthInlineErrorBanner(
+                    message: _errorMessage!,
+                    onDismiss: () => setState(() => _errorMessage = null),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                PrimaryGradientButton(
+                  text: isLoading ? 'Sending...' : 'Send Code',
+                  icon: PhosphorIconsDuotone.paperPlaneTilt,
+                  isLoading: isLoading,
+                  onPressed: _sendCode,
                 ),
               ],
             ),

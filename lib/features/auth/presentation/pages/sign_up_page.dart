@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_design_system.dart';
 import '../widgets/modern_auth_widgets.dart';
 
 // TODO: Placeholder page hidden from LoginPage because employee accounts are provisioned by HR via Web Admin.
@@ -49,41 +50,38 @@ class _SignUpPageState extends State<SignUpPage> {
         children: [
           const AuthBrandHeader(),
           const SizedBox(height: 22),
-
           AuthCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AuthPageTitle(
                   badgeText: 'New Employee Account',
+                  badgeIcon: PhosphorIconsDuotone.userPlus,
                   title: 'Create account',
                   subtitle:
                       'Register your account to start managing attendance with SynTime.',
                 ),
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 24),
                 AuthTextField(
                   label: 'Full Name',
                   hintText: 'Enter your full name',
                   controller: fullNameController,
-                  icon: Icons.person_outline_rounded,
+                  icon: PhosphorIconsDuotone.user,
                 ),
                 const SizedBox(height: 16),
-
                 AuthTextField(
                   label: 'Email Address',
                   hintText: 'Enter your email',
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  icon: Icons.email_outlined,
+                  icon: PhosphorIconsDuotone.envelopeSimple,
                 ),
                 const SizedBox(height: 16),
-
                 AuthTextField(
                   label: 'Password',
                   hintText: 'Create your password',
                   controller: passwordController,
-                  icon: Icons.lock_outline_rounded,
+                  icon: PhosphorIconsDuotone.lockKey,
                   obscureText: isPasswordHidden,
                   suffixIcon: IconButton(
                     onPressed: () {
@@ -91,25 +89,24 @@ class _SignUpPageState extends State<SignUpPage> {
                         isPasswordHidden = !isPasswordHidden;
                       });
                     },
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       isPasswordHidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: AppColors.textMuted,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      color: AppColors.textSoft,
+                      size: 20,
                     ),
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 PrimaryGradientButton(
                   text: 'Create Account',
-                  icon: Icons.person_add_alt_1_rounded,
+                  icon: PhosphorIconsDuotone.userPlus,
                   onPressed: _handleSignUp,
                 ),
               ],
             ),
           ),
-
           const SizedBox(height: 20),
           const _LoginPrompt(),
         ],
@@ -128,13 +125,9 @@ class _LoginPrompt extends StatelessWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text(
+          Text(
             'Already have an account?',
-            style: TextStyle(
-              color: AppColors.textSoft,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppTypography.bodyBold(color: AppColors.textSoft),
           ),
           TextButton(
             onPressed: () {
@@ -143,13 +136,9 @@ class _LoginPrompt extends StatelessWidget {
                 (route) => false,
               );
             },
-            child: const Text(
+            child: Text(
               'Sign In',
-              style: TextStyle(
-                color: AppColors.primaryDark,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-              ),
+              style: AppTypography.bodyBold(color: AppColors.primaryDark),
             ),
           ),
         ],

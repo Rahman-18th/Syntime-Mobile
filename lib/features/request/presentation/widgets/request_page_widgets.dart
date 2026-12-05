@@ -1,37 +1,109 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/request_history_model.dart';
+
+class _RequestTypeStyle {
+  final PhosphorDuotoneIconData icon;
+  final Color color;
+  final Color softColor;
+
+  const _RequestTypeStyle({
+    required this.icon,
+    required this.color,
+    required this.softColor,
+  });
+}
+
+_RequestTypeStyle _styleForRequestType(String type) {
+  switch (type.trim().toLowerCase()) {
+    case 'annual leave':
+    case 'leave':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.calendarBlank,
+        color: AppColors.statusLeave,
+        softColor: AppColors.statusLeaveSoft,
+      );
+    case 'sick leave':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.firstAidKit,
+        color: AppColors.danger,
+        softColor: AppColors.dangerSoft,
+      );
+    case 'permission':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.fileText,
+        color: AppColors.statusLeave,
+        softColor: AppColors.statusLeaveSoft,
+      );
+    case 'business trip':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.briefcase,
+        color: AppColors.primaryDark,
+        softColor: AppColors.primaryLight,
+      );
+    case 'attendance correction':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.clockClockwise,
+        color: AppColors.statusLate,
+        softColor: AppColors.statusLateSoft,
+      );
+    case 'shift swap':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.arrowsLeftRight,
+        color: AppColors.primaryDark,
+        softColor: AppColors.primaryLight,
+      );
+    case 'overtime':
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.lightning,
+        color: AppColors.purple,
+        softColor: AppColors.purpleSoft,
+      );
+    default:
+      return const _RequestTypeStyle(
+        icon: PhosphorIconsDuotone.paperPlaneTilt,
+        color: AppColors.primaryDark,
+        softColor: AppColors.primaryLight,
+      );
+  }
+}
 
 class RequestPageTitle extends StatelessWidget {
   const RequestPageTitle({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        children: [
-          Text(
-            'Request',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
+    return Row(
+      children: [
+        const IconChip(
+          icon: PhosphorIconsDuotone.paperPlaneTilt,
+          color: AppColors.info,
+          backgroundColor: AppColors.infoSoft,
+          size: 44,
+          iconSize: 22,
+          borderRadius: 15,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'HR Requests',
+                style: AppTypography.titleLarge(),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Submit leave, permission, and corrections',
+                style: AppTypography.caption(),
+              ),
+            ],
           ),
-          SizedBox(height: 4),
-          Text(
-            'Submit and track your HR requests',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSoft,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -52,81 +124,49 @@ class RequestEmployeeInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
-      child: Column(
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      borderRadius: 18,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _InfoText(
-                  label: 'Employee Name',
-                  value: employeeName,
-                ),
-              ),
-              Expanded(
-                child: _InfoText(
-                  label: 'Employee ID',
-                  value: employeeId,
-                ),
-              ),
-            ],
+          const IconChip(
+            icon: PhosphorIconsDuotone.identificationBadge,
+            size: 44,
+            iconSize: 22,
+            borderRadius: 14,
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _InfoText(
-                  label: 'Job Position',
-                  value: jobPosition,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  employeeName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMedium().copyWith(fontSize: 15),
                 ),
-              ),
-              Expanded(
-                child: _InfoText(
-                  label: 'Status',
-                  value: status,
+                const SizedBox(height: 3),
+                Text(
+                  '$jobPosition • ID $employeeId',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption().copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          StatusChip(
+            label: status,
+            icon: PhosphorIconsDuotone.shieldCheck,
+            color: AppColors.primaryDark,
+            backgroundColor: AppColors.primaryLight,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoText extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoText({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            color: AppColors.textSoft,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            color: AppColors.textDark,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -145,82 +185,37 @@ class RequestSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SummaryItem(
-              value: pendingRequests.toString(),
-              label: 'Pending',
-              color: AppColors.statusPending,
-            ),
-          ),
-          _VerticalDivider(),
-          Expanded(
-            child: _SummaryItem(
-              value: approvedThisMonth.toString(),
-              label: 'Approved',
-              color: AppColors.statusApproved,
-            ),
-          ),
-          _VerticalDivider(),
-          Expanded(
-            child: _SummaryItem(
-              value: availableLeave?.toString() ?? '-',
-              label: 'Leave Left',
-              color: AppColors.statusLeave,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+    final leaveValue = (availableLeave ?? 0).toString();
 
-class _VerticalDivider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 36,
-      color: AppColors.border,
-    );
-  }
-}
-
-class _SummaryItem extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color color;
-
-  const _SummaryItem({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
+    return Row(
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            color: color,
-            fontWeight: FontWeight.w800,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        Expanded(
+          child: StatTile(
+            icon: PhosphorIconsDuotone.hourglassHigh,
+            value: pendingRequests.toString(),
+            label: 'Pending',
+            color: AppColors.statusPending,
+            softColor: AppColors.statusPendingSoft,
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.textSoft,
-            fontWeight: FontWeight.w600,
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatTile(
+            icon: PhosphorIconsDuotone.checkCircle,
+            value: approvedThisMonth.toString(),
+            label: 'Approved',
+            color: AppColors.statusApproved,
+            softColor: AppColors.statusApprovedSoft,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatTile(
+            icon: PhosphorIconsDuotone.calendarBlank,
+            value: leaveValue,
+            label: 'Leave Left',
+            color: AppColors.statusLeave,
+            softColor: AppColors.statusLeaveSoft,
           ),
         ),
       ],
@@ -270,7 +265,7 @@ class RequestFormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isRequestTab = selectedTab == 'New Request';
 
-    return AppSurfaceCard(
+    return AppCard(
       padding: const EdgeInsets.all(18),
       child: Column(
         children: [
@@ -278,12 +273,14 @@ class RequestFormCard extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: _TabButton(
+                    icon: PhosphorIconsDuotone.plusCircle,
                     label: 'New Request',
                     isActive: selectedTab == 'New Request',
                     onTap: () => onTabChanged('New Request'),
@@ -291,7 +288,8 @@ class RequestFormCard extends StatelessWidget {
                 ),
                 Expanded(
                   child: _TabButton(
-                    label: 'Request History',
+                    icon: PhosphorIconsDuotone.clockCounterClockwise,
+                    label: 'History (${requestHistory.length})',
                     isActive: selectedTab == 'Request History',
                     onTap: () => onTabChanged('Request History'),
                   ),
@@ -299,12 +297,15 @@ class RequestFormCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           if (isRequestTab)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _FormLabel(label: 'Request Type'),
+                const _FormLabel(
+                  icon: PhosphorIconsDuotone.listBullets,
+                  label: 'Request Type',
+                ),
                 const SizedBox(height: 8),
                 _RequestTypeDropdown(
                   selectedValue: selectedRequestType,
@@ -312,7 +313,10 @@ class RequestFormCard extends StatelessWidget {
                   onChanged: onRequestTypeChanged,
                 ),
                 const SizedBox(height: 16),
-                const _FormLabel(label: 'Request Date'),
+                const _FormLabel(
+                  icon: PhosphorIconsDuotone.calendarDots,
+                  label: 'Request Date',
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -324,13 +328,10 @@ class RequestFormCard extends StatelessWidget {
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        'to',
-                        style: TextStyle(
-                          color: AppColors.textSoft,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: PhosphorIcon(
+                        PhosphorIconsDuotone.arrowRight,
+                        size: 16,
+                        color: AppColors.textMuted,
                       ),
                     ),
                     Expanded(
@@ -342,22 +343,20 @@ class RequestFormCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _FormLabel(label: 'Reason'),
+                const _FormLabel(
+                  icon: PhosphorIconsDuotone.notePencil,
+                  label: 'Reason',
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: reasonController,
                   maxLines: 4,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textDark,
-                  ),
+                  style: AppTypography.body(),
                   decoration: InputDecoration(
                     hintText: 'Write your request reason here...',
-                    hintStyle: const TextStyle(
+                    hintStyle: AppTypography.caption(
                       color: AppColors.textMuted,
-                      fontSize: 13,
-                    ),
+                    ).copyWith(fontSize: 13, fontWeight: FontWeight.w500),
                     filled: true,
                     fillColor: AppColors.background,
                     enabledBorder: OutlineInputBorder(
@@ -368,7 +367,7 @@ class RequestFormCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(
                         color: AppColors.primary,
-                        width: 1.4,
+                        width: 1.5,
                       ),
                     ),
                     border: OutlineInputBorder(
@@ -377,31 +376,22 @@ class RequestFormCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                const _FormLabel(
+                  icon: PhosphorIconsDuotone.paperclip,
+                  label: 'Supporting Document',
+                ),
+                const SizedBox(height: 8),
                 _AttachmentPlaceholder(
                   selectedAttachmentName: selectedAttachmentName,
                   onTap: onAttachmentTap,
                   onRemove: onRemoveAttachment,
                 ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: isSubmitting ? null : onSubmit,
-                    icon: isSubmitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.send_rounded, size: 18),
-                    label: Text(
-                      isSubmitting ? 'Submitting...' : 'Submit Request',
-                    ),
-                  ),
+                const SizedBox(height: 20),
+                PrimaryButton(
+                  label: isSubmitting ? 'Submitting...' : 'Submit Request',
+                  icon: PhosphorIconsDuotone.paperPlaneTilt,
+                  isLoading: isSubmitting,
+                  onPressed: isSubmitting ? null : onSubmit,
                 ),
               ],
             )
@@ -416,11 +406,13 @@ class RequestFormCard extends StatelessWidget {
 }
 
 class _TabButton extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
   final String label;
   final bool isActive;
   final VoidCallback onTap;
 
   const _TabButton({
+    required this.icon,
     required this.label,
     required this.isActive,
     required this.onTap,
@@ -429,24 +421,41 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(11),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isActive ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(11),
           boxShadow: isActive ? AppShadows.card : null,
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-            color: isActive ? AppColors.primaryDark : AppColors.textSoft,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PhosphorIcon(
+              icon,
+              size: 16,
+              color: isActive ? AppColors.primaryDark : AppColors.textSoft,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption(
+                  color: isActive ? AppColors.primaryDark : AppColors.textSoft,
+                ).copyWith(
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -454,21 +463,28 @@ class _TabButton extends StatelessWidget {
 }
 
 class _FormLabel extends StatelessWidget {
+  final PhosphorDuotoneIconData icon;
   final String label;
 
   const _FormLabel({
+    required this.icon,
     required this.label,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: const TextStyle(
-        fontSize: 13,
-        color: AppColors.textDark,
-        fontWeight: FontWeight.w700,
-      ),
+    return Row(
+      children: [
+        PhosphorIcon(icon, size: 15, color: AppColors.primaryDark),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: AppTypography.caption(color: AppColors.textDark).copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -499,19 +515,20 @@ class _DateBox extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.calendar_month_rounded,
+              const PhosphorIcon(
+                PhosphorIconsDuotone.calendarBlank,
                 size: 17,
-                color: AppColors.primary,
+                color: AppColors.primaryDark,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   date,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textDark,
-                    fontWeight: FontWeight.w700,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    size: 13,
+                    weight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -539,9 +556,20 @@ class _RequestTypeDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       initialValue: selectedValue,
       items: requestTypes.map((type) {
+        final style = _styleForRequestType(type);
         return DropdownMenuItem<String>(
           value: type,
-          child: Text(type),
+          child: Row(
+            children: [
+              PhosphorIcon(
+                style.icon,
+                size: 18,
+                color: style.color,
+              ),
+              const SizedBox(width: 10),
+              Text(type),
+            ],
+          ),
         );
       }).toList(),
       onChanged: (value) {
@@ -564,19 +592,19 @@ class _RequestTypeDropdown extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: AppColors.primary,
-            width: 1.4,
+            width: 1.5,
           ),
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
         ),
       ),
-      icon: const Icon(Icons.keyboard_arrow_down_rounded),
-      style: const TextStyle(
-        color: AppColors.textDark,
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
+      icon: const PhosphorIcon(
+        PhosphorIconsDuotone.caretDown,
+        size: 18,
+        color: AppColors.textSoft,
       ),
+      style: AppTypography.bodyBold(),
     );
   }
 }
@@ -597,6 +625,17 @@ class _AttachmentPlaceholder extends StatelessWidget {
         selectedAttachmentName!.trim().isNotEmpty;
   }
 
+  PhosphorDuotoneIconData get _fileIcon {
+    final name = selectedAttachmentName?.toLowerCase() ?? '';
+    if (name.endsWith('.pdf')) return PhosphorIconsDuotone.filePdf;
+    if (name.endsWith('.jpg') ||
+        name.endsWith('.jpeg') ||
+        name.endsWith('.png')) {
+      return PhosphorIconsDuotone.image;
+    }
+    return PhosphorIconsDuotone.fileText;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -606,6 +645,7 @@ class _AttachmentPlaceholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -617,11 +657,9 @@ class _AttachmentPlaceholder extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                hasAttachment
-                    ? Icons.insert_drive_file_rounded
-                    : Icons.attach_file_rounded,
-                color: hasAttachment ? AppColors.primary : AppColors.textSoft,
+              PhosphorIcon(
+                hasAttachment ? _fileIcon : PhosphorIconsDuotone.cloudArrowUp,
+                color: hasAttachment ? AppColors.primaryDark : AppColors.textSoft,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -632,12 +670,10 @@ class _AttachmentPlaceholder extends StatelessWidget {
                       : 'Attachment optional (PDF/JPG/PNG)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTypography.caption(
                     color:
                         hasAttachment ? AppColors.textDark : AppColors.textSoft,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  ).copyWith(fontSize: 13),
                 ),
               ),
               if (hasAttachment)
@@ -646,21 +682,18 @@ class _AttachmentPlaceholder extends StatelessWidget {
                   onTap: onRemove,
                   child: const Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      color: AppColors.statusRejected,
-                      size: 18,
+                    child: PhosphorIcon(
+                      PhosphorIconsDuotone.xCircle,
+                      color: AppColors.danger,
+                      size: 19,
                     ),
                   ),
                 )
               else
-                const Text(
+                Text(
                   'Add file',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTypography.caption(color: AppColors.primaryDark)
+                      .copyWith(fontWeight: FontWeight.w700),
                 ),
             ],
           ),
@@ -681,24 +714,11 @@ class _RequestHistoryList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: Column(
-          children: [
-            Icon(
-              Icons.inbox_outlined,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
-            SizedBox(height: 10),
-            Text(
-              'No requests yet',
-              style: TextStyle(
-                color: AppColors.textSoft,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: EmptyState(
+          icon: PhosphorIconsDuotone.tray,
+          title: 'No requests yet',
+          subtitle: 'Submitted leave and permission requests will appear here.',
         ),
       );
     }
@@ -721,52 +741,26 @@ class _HistoryMiniCard extends StatelessWidget {
     required this.item,
   });
 
-  IconData _iconForType(String type) {
-    switch (type.toLowerCase()) {
-      case 'annual leave':
-        return Icons.beach_access_rounded;
-      case 'sick leave':
-        return Icons.local_hospital_rounded;
-      case 'permission':
-        return Icons.assignment_turned_in_rounded;
-      case 'business trip':
-        return Icons.business_center_rounded;
-      case 'attendance correction':
-        return Icons.edit_calendar_rounded;
-      case 'shift swap':
-        return Icons.swap_horiz_rounded;
-      case 'overtime':
-        return Icons.more_time_rounded;
-      default:
-        return Icons.assignment_rounded;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.statusColor(item.status);
-    final softColor = AppColors.statusSoftColor(item.status);
+    final typeStyle = _styleForRequestType(item.title);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: softColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              _iconForType(item.title),
-              color: color,
-              size: 19,
-            ),
+          IconChip(
+            icon: typeStyle.icon,
+            color: typeStyle.color,
+            backgroundColor: typeStyle.softColor,
+            size: 40,
+            iconSize: 20,
+            borderRadius: 12,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -775,20 +769,30 @@ class _HistoryMiniCard extends StatelessWidget {
               children: [
                 Text(
                   item.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textDark,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyBold(),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  item.dateRange,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSoft,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  children: [
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.calendarBlank,
+                      size: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.dateRange,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption().copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (item.description.trim().isNotEmpty) ...[
                   const SizedBox(height: 3),
@@ -796,22 +800,15 @@ class _HistoryMiniCard extends StatelessWidget {
                     item.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTypography.caption(color: AppColors.textMuted)
+                        .copyWith(fontSize: 11, fontWeight: FontWeight.w500),
                   ),
                 ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          AppStatusBadge(
-            label: item.status,
-            color: color,
-            backgroundColor: softColor,
-          ),
+          StatusChip.forStatus(item.status),
         ],
       ),
     );

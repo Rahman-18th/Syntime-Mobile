@@ -46,4 +46,34 @@ class ProfileRemoteSource {
 
     return ProfileModel.fromJson(data);
   }
+
+  Future<ProfileModel> uploadAvatar(String filePath) async {
+    final body = await apiClient.multipartPost(
+      '/profile/me/avatar',
+      fileField: 'avatar',
+      filePath: filePath,
+      defaultErrorMessage: 'Failed to upload profile photo',
+    );
+
+    final data = body['data'] as Map<String, dynamic>?;
+    if (data == null) {
+      throw const ApiException('Invalid profile response from server.');
+    }
+
+    return ProfileModel.fromJson(data);
+  }
+
+  Future<ProfileModel> deleteAvatar() async {
+    final body = await apiClient.delete(
+      '/profile/me/avatar',
+      defaultErrorMessage: 'Failed to remove profile photo',
+    );
+
+    final data = body['data'] as Map<String, dynamic>?;
+    if (data == null) {
+      throw const ApiException('Invalid profile response from server.');
+    }
+
+    return ProfileModel.fromJson(data);
+  }
 }

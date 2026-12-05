@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 
 class ProfileSettingsScaffold extends StatelessWidget {
   final String title;
@@ -17,26 +18,31 @@ class ProfileSettingsScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        elevation: 0,
-        centerTitle: true,
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textDark,
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
+      body: AppMeshBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const AppGlassBackButton(),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleLarge(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
@@ -54,7 +60,7 @@ class ProfileSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
+    return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: children,
@@ -64,9 +70,11 @@ class ProfileSectionCard extends StatelessWidget {
 }
 
 class ProfileInfoTile extends StatelessWidget {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final String title;
   final String value;
+  final Color iconColor;
+  final Color iconBgColor;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -75,84 +83,51 @@ class ProfileInfoTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.value,
+    this.iconColor = AppColors.primaryDark,
+    this.iconBgColor = AppColors.primaryLight,
     this.trailing,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
+    return InfoRow(
+      icon: icon,
+      label: title,
+      value: value,
+      iconColor: iconColor,
+      iconBgColor: iconBgColor,
+      trailing: trailing,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                icon,
-                color: AppColors.primaryDark,
-                size: 19,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSoft,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textDark,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
-      ),
     );
   }
 }
 
 class ProfileSectionTitle extends StatelessWidget {
   final String title;
+  final PhosphorDuotoneIconData? icon;
 
   const ProfileSectionTitle({
     super.key,
     required this.title,
+    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textDark,
-        ),
+      padding: const EdgeInsets.only(left: 2, bottom: 10),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            PhosphorIcon(icon!, size: 16, color: AppColors.primaryDark),
+            const SizedBox(width: 7),
+          ],
+          Text(
+            title,
+            style: AppTypography.titleMedium().copyWith(fontSize: 15),
+          ),
+        ],
       ),
     );
   }
@@ -160,26 +135,25 @@ class ProfileSectionTitle extends StatelessWidget {
 
 class ProfilePrimaryButton extends StatelessWidget {
   final String label;
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final VoidCallback onTap;
+  final bool isLoading;
 
   const ProfilePrimaryButton({
     super.key,
     required this.label,
     required this.icon,
     required this.onTap,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 19),
-        label: Text(label),
-      ),
+    return PrimaryButton(
+      label: label,
+      icon: icon,
+      isLoading: isLoading,
+      onPressed: onTap,
     );
   }
 }

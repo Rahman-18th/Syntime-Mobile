@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 
 class SplashPage extends StatefulWidget {
@@ -59,60 +61,59 @@ class _SplashPageState extends State<SplashPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 78,
-              height: 78,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    AppColors.primaryBright,
-                    AppColors.primaryDark,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      body: AppMeshBackground(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassCard(
+                  variant: GlassCardVariant.light,
+                  borderRadius: 32,
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    width: 82,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.heroGradient,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: AppShadows.emeraldGlow,
+                    ),
+                    alignment: Alignment.center,
+                    child: const PhosphorIcon(
+                      PhosphorIconsDuotone.clockCountdown,
+                      color: Colors.white,
+                      size: 42,
+                      duotoneSecondaryOpacity: 0.36,
+                    ),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: AppShadows.emeraldGlow,
-              ),
-              child: const Icon(
-                Icons.access_time_filled_rounded,
-                color: Colors.white,
-                size: 40,
-              ),
+                const SizedBox(height: 20),
+                Text(
+                  'SynTime',
+                  style: AppTypography.headline().copyWith(
+                    fontSize: 30,
+                    letterSpacing: -0.8,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Smart Employee Attendance',
+                  style: AppTypography.caption(),
+                ),
+                const SizedBox(height: 28),
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.6,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 18),
-            const Text(
-              'SynTime',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
-                letterSpacing: -0.6,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Smart Employee Attendance',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSoft,
-              ),
-            ),
-            const SizedBox(height: 28),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.6,
-                color: AppColors.primary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

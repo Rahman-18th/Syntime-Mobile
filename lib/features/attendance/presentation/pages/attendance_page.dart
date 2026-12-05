@@ -1,8 +1,10 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/widgets/app_surface_card.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/attendance_record_model.dart';
 import '../../data/repositories/attendance_repository.dart';
 import '../widgets/attendance_page_widgets.dart';
@@ -18,17 +20,13 @@ class AttendancePage extends StatefulWidget {
   });
 
   @override
-  State<AttendancePage> createState() =>
-      _AttendancePageState();
+  State<AttendancePage> createState() => _AttendancePageState();
 }
 
-class _AttendancePageState
-    extends State<AttendancePage> {
-  final AttendanceRepository _repository =
-  const AttendanceRepository();
+class _AttendancePageState extends State<AttendancePage> {
+  final AttendanceRepository _repository = const AttendanceRepository();
 
-  DateTime _selectedMonth =
-  DateTime(
+  DateTime _selectedMonth = DateTime(
     DateTime.now().year,
     DateTime.now().month,
   );
@@ -89,15 +87,9 @@ class _AttendancePageState
     });
 
     try {
-      final records =
-      await _repository
-          .getAttendanceRecords(
-        month: selectedFilter == 'All'
-            ? null
-            : _selectedMonth.month,
-        year: selectedFilter == 'All'
-            ? null
-            : _selectedMonth.year,
+      final records = await _repository.getAttendanceRecords(
+        month: selectedFilter == 'All' ? null : _selectedMonth.month,
+        year: selectedFilter == 'All' ? null : _selectedMonth.year,
       );
 
       if (!mounted) return;
@@ -110,13 +102,7 @@ class _AttendancePageState
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error
-            .toString()
-            .replaceFirst(
-          'Exception: ',
-          '',
-        );
-
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
@@ -129,94 +115,40 @@ class _AttendancePageState
     }
 
     if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding:
-          const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize:
-            MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                size: 48,
-                color: AppColors.danger,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign:
-                TextAlign.center,
-                style: const TextStyle(
-                  color:
-                  AppColors.textDark,
-                  fontWeight:
-                  FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed:
-                _loadAttendance,
-                child:
-                const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorState(
+        message: _errorMessage!,
+        retryLabel: AppL10n.t(context, 'retry'),
+        onRetry: _loadAttendance,
       );
     }
 
     final records = _getFilteredRecords();
 
-    final presentCount =
-    _countByStatus(
-      records,
-      'Present',
-    );
-
-    final lateCount =
-    _countByStatus(
-      records,
-      'Late',
-    );
-
-    final absentCount =
-    _countByStatus(
-      records,
-      'Absent',
-    );
-
-    final leaveCount =
-    _countByStatus(
-      records,
-      'Leave',
-    );
+    final presentCount = _countByStatus(records, 'Present');
+    final lateCount = _countByStatus(records, 'Late');
+    final absentCount = _countByStatus(records, 'Absent');
+    final leaveCount = _countByStatus(records, 'Leave');
+    final recordCountLabel =
+        '${records.length} ${records.length == 1 ? 'record' : 'records'}';
 
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: _loadAttendance,
       child: SingleChildScrollView(
-        physics:
-        const AlwaysScrollableScrollPhysics(),
-        padding:
-        const EdgeInsets.fromLTRB(
-          12,
-          18,
-          12,
-          120,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          AppSpacing.navClearance,
         ),
         child: Column(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const AttendancePageTitle(),
-
-            const SizedBox(height: 22),
-
+            const SizedBox(height: 18),
             AttendanceMonthSelector(
-              month: _monthLabel(
-                _selectedMonth,
-              ),
+              month: _monthLabel(_selectedMonth),
               onPrevious: () async {
                 final nextMonth = DateTime(
                   _selectedMonth.year,
@@ -242,26 +174,17 @@ class _AttendancePageState
                 await _loadAttendance();
               },
             ),
-
-            const SizedBox(height: 18),
-
+            const SizedBox(height: 16),
             AttendanceSummaryGrid(
-              presentCount:
-              presentCount,
-              lateCount:
-              lateCount,
-              absentCount:
-              absentCount,
-              leaveCount:
-              leaveCount,
+              presentCount: presentCount,
+              lateCount: lateCount,
+              absentCount: absentCount,
+              leaveCount: leaveCount,
             ),
-
-            const SizedBox(height: 22),
-
+            const SizedBox(height: 16),
             AttendanceFilterChips(
               filters: filters,
-              selectedFilter:
-              selectedFilter,
+              selectedFilter: selectedFilter,
               onChanged: (value) async {
                 setState(() {
                   selectedFilter = value;
@@ -284,52 +207,20 @@ class _AttendancePageState
                 await _loadAttendance();
               },
             ),
-
-            const SizedBox(height: 24),
-
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Attendance Records',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${records.length} records',
-                  style:
-                  const TextStyle(
-                    fontSize: 12,
-                    fontWeight:
-                    FontWeight.w700,
-                    color:
-                    AppColors.textSoft,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 20),
+            SectionHeader(
+              icon: PhosphorIconsDuotone.listChecks,
+              title: 'Attendance Records',
+              actionLabel: recordCountLabel,
             ),
-
             const SizedBox(height: 12),
-
             if (records.isEmpty)
               const AttendanceEmptyView()
             else
               ...records.map(
-                    (item) => Padding(
-                  padding:
-                  const EdgeInsets
-                      .only(
-                    bottom: 8,
-                  ),
-                  child:
-                  AttendanceRecordCard(
-                    item: item,
-                  ),
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AttendanceRecordCard(item: item),
                 ),
               ),
           ],
@@ -354,8 +245,7 @@ class _AttendancePageState
     return 'Custom';
   }
 
-  List<AttendanceRecordModel>
-  _getFilteredRecords() {
+  List<AttendanceRecordModel> _getFilteredRecords() {
     if (selectedFilter == 'All') {
       return _records;
     }
@@ -378,8 +268,7 @@ class _AttendancePageState
         return false;
       }
 
-      return date.year == targetMonth.year &&
-          date.month == targetMonth.month;
+      return date.year == targetMonth.year && date.month == targetMonth.month;
     }).toList();
   }
 
@@ -403,15 +292,9 @@ class _AttendancePageState
   }
 
   int _countByStatus(
-      List<AttendanceRecordModel> records,
-      String status,
-      ) {
-    return records
-        .where(
-          (item) =>
-      item.status == status,
-    )
-        .length;
+    List<AttendanceRecordModel> records,
+    String status,
+  ) {
+    return records.where((item) => item.status == status).length;
   }
 }
-

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/models/notification_model.dart';
 import '../../data/repositories/notification_repository.dart';
 
@@ -8,13 +11,11 @@ class NotificationPage extends StatefulWidget {
   const NotificationPage({super.key});
 
   @override
-  State<NotificationPage> createState() =>
-      _NotificationPageState();
+  State<NotificationPage> createState() => _NotificationPageState();
 }
 
 class _NotificationPageState extends State<NotificationPage> {
-  final NotificationRepository _repository =
-  const NotificationRepository();
+  final NotificationRepository _repository = const NotificationRepository();
 
   List<NotificationModel> _notifications = [];
 
@@ -24,7 +25,6 @@ class _NotificationPageState extends State<NotificationPage> {
   @override
   void initState() {
     super.initState();
-
     _loadNotifications();
   }
 
@@ -35,61 +35,36 @@ class _NotificationPageState extends State<NotificationPage> {
     });
 
     try {
-      final notifications =
-      await _repository.getNotifications();
-
+      final notifications = await _repository.getNotifications();
       if (!mounted) return;
-
       setState(() {
         _notifications = notifications;
         _isLoading = false;
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
-        _error = error
-            .toString()
-            .replaceFirst(
-          'Exception: ',
-          '',
-        );
-
+        _error = error.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
   }
 
-  Future<void> _markAsRead(
-      NotificationModel item,
-      ) async {
+  Future<void> _markAsRead(NotificationModel item) async {
     if (!item.isUnread) {
       return;
     }
 
     try {
-      await _repository.markAsRead(
-        item.id,
-      );
-
+      await _repository.markAsRead(item.id);
       if (!mounted) return;
-
       await _loadNotifications();
     } catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            error
-                .toString()
-                .replaceFirst(
-              'Exception: ',
-              '',
-            ),
-          ),
-          behavior:
-          SnackBarBehavior.floating,
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -97,42 +72,30 @@ class _NotificationPageState extends State<NotificationPage> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount =
-        _notifications
-            .where(
-              (item) => item.isUnread,
-        )
-            .length;
+    final unreadCount = _notifications.where((item) => item.isUnread).length;
 
     return Scaffold(
-      backgroundColor:
-      AppColors.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh:
-          _loadNotifications,
-          child:
-          _buildContent(
-            unreadCount,
+      backgroundColor: AppColors.background,
+      body: AppMeshBackground(
+        child: SafeArea(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _loadNotifications,
+            child: _buildContent(unreadCount),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildContent(
-      int unreadCount,
-      ) {
+  Widget _buildContent(int unreadCount) {
     if (_isLoading) {
       return const CustomScrollView(
-        physics:
-        AlwaysScrollableScrollPhysics(),
+        physics: AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverFillRemaining(
-            child: Center(
-              child:
-              CircularProgressIndicator(),
-            ),
+            hasScrollBody: false,
+            child: AppPageLoadingView(),
           ),
         ],
       );
@@ -140,53 +103,13 @@ class _NotificationPageState extends State<NotificationPage> {
 
     if (_error != null) {
       return CustomScrollView(
-        physics:
-        const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverFillRemaining(
-            child: Center(
-              child: Padding(
-                padding:
-                const EdgeInsets.all(
-                  24,
-                ),
-                child: Column(
-                  mainAxisSize:
-                  MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons
-                          .error_outline_rounded,
-                      size: 48,
-                      color: AppColors
-                          .statusRejected,
-                    ),
-                    const SizedBox(
-                      height: 12,
-                    ),
-                    Text(
-                      _error!,
-                      textAlign:
-                      TextAlign.center,
-                    ),
-                    const SizedBox(
-                      height: 16,
-                    ),
-                    FilledButton.icon(
-                      onPressed:
-                      _loadNotifications,
-                      icon: const Icon(
-                        Icons
-                            .refresh_rounded,
-                      ),
-                      label:
-                      const Text(
-                        'Retry',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: ErrorState(
+              message: _error!,
+              retryLabel: AppL10n.t(context, 'retry'),
+              onRetry: _loadNotifications,
             ),
           ),
         ],
@@ -194,41 +117,28 @@ class _NotificationPageState extends State<NotificationPage> {
     }
 
     return ListView(
-      physics:
-      const AlwaysScrollableScrollPhysics(),
-      padding:
-      const EdgeInsets.fromLTRB(
-        12,
-        16,
-        12,
-        32,
-      ),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         _PageHeader(
           title: 'Notifications',
-          subtitle:
-          '$unreadCount unread notifications',
+          unreadCount: unreadCount,
         ),
-
-        const SizedBox(
-          height: 22,
-        ),
-
+        const SizedBox(height: 20),
         if (_notifications.isEmpty)
-          const _EmptyNotificationState()
+          const EmptyState(
+            icon: PhosphorIconsDuotone.bellSlash,
+            title: 'No notifications yet',
+            subtitle:
+                'Updates on attendance, requests, and payroll will appear here.',
+          )
         else
           ..._notifications.map(
-                (item) => Padding(
-              padding:
-              const EdgeInsets.only(
-                bottom: 8,
-              ),
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
               child: _NotificationCard(
                 item: item,
-                onTap: () =>
-                    _markAsRead(
-                      item,
-                    ),
+                onTap: () => _markAsRead(item),
               ),
             ),
           ),
@@ -239,75 +149,47 @@ class _NotificationPageState extends State<NotificationPage> {
 
 class _PageHeader extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final int unreadCount;
 
   const _PageHeader({
     required this.title,
-    required this.subtitle,
+    required this.unreadCount,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment:
-      CrossAxisAlignment.center,
       children: [
-        InkWell(
-          borderRadius:
-          BorderRadius.circular(999),
-          onTap: () =>
-              Navigator.of(context).pop(),
-          child: const Padding(
-            padding:
-            EdgeInsets.all(8),
-            child: Icon(
-              Icons.arrow_back_rounded,
-              color:
-              AppColors.textDark,
-              size: 26,
-            ),
-          ),
-        ),
-
-        const SizedBox(
-          width: 14,
-        ),
-
+        const AppGlassBackButton(),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textDark,
-                  fontSize: 22,
-                  fontWeight:
-                  FontWeight.w900,
-                  letterSpacing:
-                  -0.3,
-                ),
+                style: AppTypography.titleLarge(),
               ),
-
-              const SizedBox(
-                height: 4,
-              ),
-
-              Text(
-                subtitle,
-                style:
-                const TextStyle(
-                  color:
-                  AppColors.textSoft,
-                  fontSize: 12,
-                  fontWeight:
-                  FontWeight.w700,
-                ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  PhosphorIcon(
+                    unreadCount > 0
+                        ? PhosphorIconsDuotone.bellRinging
+                        : PhosphorIconsDuotone.checks,
+                    size: 14,
+                    color: unreadCount > 0
+                        ? AppColors.primaryDark
+                        : AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    unreadCount > 0
+                        ? '$unreadCount unread notifications'
+                        : 'All caught up',
+                    style: AppTypography.caption(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -317,8 +199,7 @@ class _PageHeader extends StatelessWidget {
   }
 }
 
-class _NotificationCard
-    extends StatelessWidget {
+class _NotificationCard extends StatelessWidget {
   final NotificationModel item;
   final VoidCallback onTap;
 
@@ -328,298 +209,142 @@ class _NotificationCard
   });
 
   Color get _color {
-    switch (
-    item.type.toLowerCase()) {
+    switch (item.type.toLowerCase()) {
       case 'request':
-        return AppColors
-            .statusApproved;
-
+        return AppColors.statusLeave;
       case 'attendance':
         return AppColors.statusLate;
-
       case 'payroll':
-        return AppColors
-            .statusLeave;
-
+        return AppColors.purple;
       case 'schedule':
-        return AppColors
-            .primaryDark;
-
+        return AppColors.primaryDark;
       case 'announcement':
         return AppColors.neutral;
-
       default:
-        return AppColors
-            .primaryDark;
+        return AppColors.primaryDark;
     }
   }
 
-  IconData get _icon {
-    switch (
-    item.type.toLowerCase()) {
+  Color get _softColor {
+    switch (item.type.toLowerCase()) {
       case 'request':
-        return Icons
-            .assignment_turned_in_rounded;
-
+        return AppColors.statusLeaveSoft;
       case 'attendance':
-        return Icons
-            .access_time_filled_rounded;
-
+        return AppColors.statusLateSoft;
       case 'payroll':
-        return Icons
-            .payments_rounded;
-
+        return AppColors.purpleSoft;
       case 'schedule':
-        return Icons
-            .work_history_rounded;
-
+        return AppColors.primaryLight;
       case 'announcement':
-        return Icons
-            .campaign_rounded;
-
+        return AppColors.neutralSoft;
       default:
-        return Icons
-            .notifications_rounded;
+        return AppColors.primaryLight;
+    }
+  }
+
+  PhosphorDuotoneIconData get _icon {
+    switch (item.type.toLowerCase()) {
+      case 'request':
+        return PhosphorIconsDuotone.paperPlaneTilt;
+      case 'attendance':
+        return PhosphorIconsDuotone.clock;
+      case 'payroll':
+        return PhosphorIconsDuotone.wallet;
+      case 'schedule':
+        return PhosphorIconsDuotone.calendarDots;
+      case 'announcement':
+        return PhosphorIconsDuotone.megaphoneSimple;
+      default:
+        return PhosphorIconsDuotone.bell;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final color = _color;
+    final softColor = _softColor;
 
-    return Material(
-      color:
-      Colors.transparent,
-      child: InkWell(
-        borderRadius:
-        BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding:
-          const EdgeInsets.all(
-            14,
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      color: item.isUnread
+          ? AppColors.surface
+          : AppColors.surface.withValues(alpha: 0.90),
+      borderColor:
+          item.isUnread ? color.withValues(alpha: 0.35) : AppColors.border,
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconChip(
+            icon: _icon,
+            color: color,
+            backgroundColor: softColor,
+            size: 42,
+            iconSize: 20,
           ),
-          decoration:
-          BoxDecoration(
-            color:
-            AppColors.surface,
-            borderRadius:
-            BorderRadius.circular(
-              18,
-            ),
-            border: Border.all(
-              color:
-              item.isUnread
-                  ? color.withValues(
-                alpha: 0.25,
-              )
-                  : AppColors
-                  .border,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black
-                    .withValues(
-                  alpha: 0.035,
-                ),
-                blurRadius: 16,
-                offset:
-                const Offset(
-                  0,
-                  8,
-                ),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor:
-                color.withValues(
-                  alpha: 0.12,
-                ),
-                child: Icon(
-                  _icon,
-                  color: color,
-                  size: 21,
-                ),
-              ),
-
-              const SizedBox(
-                width: 13,
-              ),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style:
-                            const TextStyle(
-                              color:
-                              AppColors
-                                  .textDark,
-                              fontSize:
-                              14,
-                              fontWeight:
-                              FontWeight
-                                  .w900,
-                            ),
-                          ),
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        style: AppTypography.bodyBold().copyWith(
+                          fontWeight: item.isUnread
+                              ? FontWeight.w800
+                              : FontWeight.w700,
                         ),
-
-                        if (item
-                            .isUnread)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration:
-                            BoxDecoration(
-                              color:
-                              color,
-                              shape:
-                              BoxShape
-                                  .circle,
-                            ),
-                          ),
-                      ],
-                    ),
-
-                    const SizedBox(
-                      height: 5,
-                    ),
-
-                    Text(
-                      item.message,
-                      style:
-                      const TextStyle(
-                        color:
-                        AppColors
-                            .textSoft,
-                        fontSize: 12,
-                        height: 1.45,
-                        fontWeight:
-                        FontWeight
-                            .w600,
                       ),
                     ),
-
-                    const SizedBox(
-                      height: 10,
+                    if (item.isUnread) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  item.message,
+                  style: AppTypography.caption().copyWith(
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    StatusChip(
+                      label: item.type,
+                      icon: _icon,
+                      color: color,
+                      backgroundColor: softColor,
                     ),
-
-                    Row(
-                      children: [
-                        Container(
-                          padding:
-                          const EdgeInsets
-                              .symmetric(
-                            horizontal:
-                            9,
-                            vertical:
-                            5,
-                          ),
-                          decoration:
-                          BoxDecoration(
-                            color:
-                            color
-                                .withValues(
-                              alpha:
-                              0.10,
-                            ),
-                            borderRadius:
-                            BorderRadius
-                                .circular(
-                              999,
-                            ),
-                          ),
-                          child: Text(
-                            item.type,
-                            style:
-                            TextStyle(
-                              color:
-                              color,
-                              fontSize:
-                              10,
-                              fontWeight:
-                              FontWeight
-                                  .w900,
-                            ),
-                          ),
-                        ),
-
-                        const Spacer(),
-
-                        Text(
-                          item.time,
-                          style:
-                          const TextStyle(
-                            color:
-                            AppColors
-                                .textMuted,
-                            fontSize:
-                            11,
-                            fontWeight:
-                            FontWeight
-                                .w700,
-                          ),
-                        ),
-                      ],
+                    const Spacer(),
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.clock,
+                      size: 13,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      item.time,
+                      style: AppTypography.caption(
+                        color: AppColors.textMuted,
+                      ).copyWith(fontSize: 11),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyNotificationState
-    extends StatelessWidget {
-  const _EmptyNotificationState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding:
-      EdgeInsets.symmetric(
-        vertical: 56,
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons
-                .notifications_none_rounded,
-            size: 48,
-            color:
-            AppColors.textMuted,
-          ),
-
-          SizedBox(
-            height: 12,
-          ),
-
-          Text(
-            'No notifications yet',
-            style:
-            TextStyle(
-              color:
-              AppColors.textSoft,
-              fontSize: 14,
-              fontWeight:
-              FontWeight.w800,
+              ],
             ),
           ),
         ],

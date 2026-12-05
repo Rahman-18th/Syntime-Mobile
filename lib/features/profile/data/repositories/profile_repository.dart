@@ -5,8 +5,7 @@ class ProfileRepository {
   final ProfileRemoteSource source;
 
   const ProfileRepository({
-    this.source =
-    const ProfileRemoteSource(),
+    this.source = const ProfileRemoteSource(),
   });
 
   Future<ProfileModel> getProfile() {
@@ -23,5 +22,13 @@ class ProfileRepository {
       email: email,
       phone: phone,
     );
+  }
+
+  Future<ProfileModel> uploadAvatar(String filePath) {
+    return source.uploadAvatar(filePath);
+  }
+
+  Future<ProfileModel> deleteAvatar() {
+    return source.deleteAvatar();
   }
 }

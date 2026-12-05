@@ -5,6 +5,7 @@ class AttendanceSummaryModel {
   final String workLocation;
   final String todayLabel;
   final String? avatarAsset;
+  final String? avatarUrl;
 
   final String attendanceStatus;
   final String checkInTime;
@@ -29,6 +30,7 @@ class AttendanceSummaryModel {
     required this.workLocation,
     required this.todayLabel,
     this.avatarAsset,
+    this.avatarUrl,
     required this.attendanceStatus,
     required this.checkInTime,
     required this.checkOutTime,
@@ -80,6 +82,11 @@ class AttendanceSummaryModel {
       ),
 
       avatarAsset: null,
+
+      avatarUrl: () {
+        final raw = employee['avatarUrl']?.toString().trim();
+        return (raw != null && raw.isNotEmpty) ? raw : null;
+      }(),
 
       attendanceStatus:
       _formatStatus(

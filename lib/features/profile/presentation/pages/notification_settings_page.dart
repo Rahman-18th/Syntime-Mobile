@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../widgets/profile_setting_widgets.dart';
 
 class NotificationSettingsPage extends StatefulWidget {
@@ -79,22 +81,18 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     return ProfileSettingsScaffold(
       title: AppL10n.t(context, 'notification_settings'),
       children: _isLoading
-          ? const [
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              ),
-            ]
+          ? const [AppPageLoadingView()]
           : [
               ProfileSectionTitle(
                 title: AppL10n.t(context, 'attendance_reminder'),
+                icon: PhosphorIconsDuotone.clock,
               ),
               ProfileSectionCard(
                 children: [
                   _SwitchSettingTile(
-                    icon: Icons.login_rounded,
+                    icon: PhosphorIconsDuotone.signIn,
+                    color: AppColors.primaryDark,
+                    softColor: AppColors.primaryLight,
                     title: AppL10n.t(context, 'clock_in_reminder'),
                     subtitle: AppL10n.t(context, 'clock_in_reminder_sub'),
                     value: clockInReminder,
@@ -105,7 +103,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                   ),
                   const Divider(height: 1),
                   _SwitchSettingTile(
-                    icon: Icons.logout_rounded,
+                    icon: PhosphorIconsDuotone.signOut,
+                    color: AppColors.statusLate,
+                    softColor: AppColors.statusLateSoft,
                     title: AppL10n.t(context, 'clock_out_reminder'),
                     subtitle: AppL10n.t(context, 'clock_out_reminder_sub'),
                     value: clockOutReminder,
@@ -119,11 +119,14 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               const SizedBox(height: 18),
               ProfileSectionTitle(
                 title: AppL10n.t(context, 'app_notification'),
+                icon: PhosphorIconsDuotone.bellRinging,
               ),
               ProfileSectionCard(
                 children: [
                   _SwitchSettingTile(
-                    icon: Icons.task_alt_rounded,
+                    icon: PhosphorIconsDuotone.checkCircle,
+                    color: AppColors.info,
+                    softColor: AppColors.infoSoft,
                     title: AppL10n.t(context, 'request_approval'),
                     subtitle: AppL10n.t(context, 'request_approval_sub'),
                     value: requestApproval,
@@ -134,7 +137,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                   ),
                   const Divider(height: 1),
                   _SwitchSettingTile(
-                    icon: Icons.receipt_long_rounded,
+                    icon: PhosphorIconsDuotone.receipt,
+                    color: AppColors.purple,
+                    softColor: AppColors.purpleSoft,
                     title: AppL10n.t(context, 'payslip_notif'),
                     subtitle: AppL10n.t(context, 'payslip_notif_sub'),
                     value: payslipNotification,
@@ -148,7 +153,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
               const SizedBox(height: 20),
               ProfilePrimaryButton(
                 label: AppL10n.t(context, 'save_notif_settings'),
-                icon: Icons.save_outlined,
+                icon: PhosphorIconsDuotone.floppyDisk,
                 onTap: () => _saveSettings(showFeedback: true),
               ),
             ],
@@ -157,7 +162,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
 }
 
 class _SwitchSettingTile extends StatelessWidget {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
+  final Color color;
+  final Color softColor;
   final String title;
   final String subtitle;
   final bool value;
@@ -165,6 +172,8 @@ class _SwitchSettingTile extends StatelessWidget {
 
   const _SwitchSettingTile({
     required this.icon,
+    required this.color,
+    required this.softColor,
     required this.title,
     required this.subtitle,
     required this.value,
@@ -177,14 +186,13 @@ class _SwitchSettingTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 19,
-            backgroundColor: AppColors.primaryLight,
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: 19,
-            ),
+          IconChip(
+            icon: icon,
+            color: color,
+            backgroundColor: softColor,
+            size: 40,
+            iconSize: 20,
+            borderRadius: 13,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -193,19 +201,13 @@ class _SwitchSettingTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textDark,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: AppTypography.bodyBold(),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSoft,
-                    fontWeight: FontWeight.w600,
+                  style: AppTypography.caption().copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

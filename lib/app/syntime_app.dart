@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/l10n/app_localizations.dart';
 import '../core/network/api_client.dart';
@@ -11,15 +12,25 @@ class SynTimeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppLanguageScope(
-      notifier: AppLanguageController.currentCode,
-      child: MaterialApp(
-        navigatorKey: ApiClient.navigatorKey,
-        title: 'SynTime',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        initialRoute: AppRoutes.splash,
-        routes: AppRouter.routes,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: AppLanguageScope(
+        notifier: AppLanguageController.currentCode,
+        child: MaterialApp(
+          navigatorKey: ApiClient.navigatorKey,
+          title: 'SynTime',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          themeMode: ThemeMode.light,
+          initialRoute: AppRoutes.splash,
+          routes: AppRouter.routes,
+        ),
       ),
     );
   }

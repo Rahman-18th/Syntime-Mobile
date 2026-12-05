@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
@@ -23,6 +25,7 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
   bool isPasswordHidden = true;
   bool isConfirmPasswordHidden = true;
   bool isLoading = false;
+  String? _errorMessage;
 
   @override
   void didChangeDependencies() {
@@ -44,7 +47,10 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
     if (isLoading) return;
 
     if (_resetToken.isEmpty) {
-      _showMessage('Reset session is invalid. Please request a new code.');
+      setState(() {
+        _errorMessage =
+            'Reset session is invalid. Please request a new code.';
+      });
       return;
     }
 
@@ -52,22 +58,29 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
     final confirmPassword = confirmPasswordController.text;
 
     if (newPassword.isEmpty || confirmPassword.isEmpty) {
-      _showMessage('Please complete all password fields.');
+      setState(() {
+        _errorMessage = 'Please complete all password fields.';
+      });
       return;
     }
 
     if (newPassword.length < 8) {
-      _showMessage('New password must be at least 8 characters.');
+      setState(() {
+        _errorMessage = 'New password must be at least 8 characters.';
+      });
       return;
     }
 
     if (newPassword != confirmPassword) {
-      _showMessage('Password confirmation does not match.');
+      setState(() {
+        _errorMessage = 'Password confirmation does not match.';
+      });
       return;
     }
 
     setState(() {
       isLoading = true;
+      _errorMessage = null;
     });
 
     try {
@@ -78,7 +91,12 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
 
       if (!mounted) return;
 
-      _showMessage('Password updated successfully. Please sign in.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password updated successfully. Please sign in.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
 
       Navigator.of(context).pushNamedAndRemoveUntil(
         AppRoutes.login,
@@ -86,7 +104,9 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
       );
     } catch (error) {
       if (!mounted) return;
-      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -96,15 +116,6 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ModernAuthScaffold(
@@ -112,76 +123,91 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AuthBackButton(),
-          const SizedBox(height: 34),
+          const SizedBox(height: 18),
+          const AppAuthStepIndicator(currentStep: 3),
+          const SizedBox(height: 22),
           const AuthIllustrationBadge(
-            icon: Icons.password_rounded,
+            icon: PhosphorIconsDuotone.password,
           ),
-          const SizedBox(height: 30),
-
+          const SizedBox(height: 24),
           AuthCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AuthPageTitle(
                   badgeText: 'Secure Your Account',
+                  badgeIcon: PhosphorIconsDuotone.shieldCheck,
                   title: 'Create new password',
                   subtitle:
                       'Create a strong new password to secure your SynTime account.',
                 ),
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 24),
                 AuthTextField(
                   label: 'New Password',
                   hintText: 'Enter new password',
                   controller: passwordController,
-                  icon: Icons.lock_outline_rounded,
+                  icon: PhosphorIconsDuotone.lockKey,
                   obscureText: isPasswordHidden,
+                  onChanged: (_) {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
+                    }
+                  },
                   suffixIcon: IconButton(
                     onPressed: () {
                       setState(() {
                         isPasswordHidden = !isPasswordHidden;
                       });
                     },
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       isPasswordHidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: AppColors.textMuted,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      color: AppColors.textSoft,
+                      size: 20,
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-
                 AuthTextField(
                   label: 'Confirm Password',
                   hintText: 'Confirm new password',
                   controller: confirmPasswordController,
-                  icon: Icons.lock_outline_rounded,
+                  icon: PhosphorIconsDuotone.lockKey,
                   obscureText: isConfirmPasswordHidden,
+                  onChanged: (_) {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
+                    }
+                  },
                   suffixIcon: IconButton(
                     onPressed: () {
                       setState(() {
                         isConfirmPasswordHidden = !isConfirmPasswordHidden;
                       });
                     },
-                    icon: Icon(
+                    icon: PhosphorIcon(
                       isConfirmPasswordHidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: AppColors.textMuted,
+                          ? PhosphorIconsDuotone.eyeSlash
+                          : PhosphorIconsDuotone.eye,
+                      color: AppColors.textSoft,
+                      size: 20,
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  AuthInlineErrorBanner(
+                    message: _errorMessage!,
+                    onDismiss: () => setState(() => _errorMessage = null),
+                  ),
+                ],
+                const SizedBox(height: 22),
                 PrimaryGradientButton(
                   text: isLoading ? 'Updating...' : 'Update Password',
-                  icon: Icons.check_circle_rounded,
-                  onPressed: () {
-                    if (!isLoading) {
-                      _updatePassword();
-                    }
-                  },
+                  icon: PhosphorIconsDuotone.checkCircle,
+                  isLoading: isLoading,
+                  onPressed: _updatePassword,
                 ),
               ],
             ),

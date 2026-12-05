@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 
 class ModernAuthScaffold extends StatelessWidget {
   final Widget child;
@@ -16,37 +18,23 @@ class ModernAuthScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            right: -60,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primary.withValues(alpha: 0.08),
+      body: AppMeshBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                20,
+                18,
+                24 + bottomInset,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: child,
               ),
             ),
           ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  24,
-                  20,
-                  24 + bottomInset,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -62,15 +50,10 @@ class AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return GlassCard(
+      variant: GlassCardVariant.light,
+      borderRadius: AppRadius.hero,
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
-      ),
       child: child,
     );
   }
@@ -83,49 +66,43 @@ class AuthBrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          height: 50,
-          width: 50,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                AppColors.primaryBright,
-                AppColors.primaryDark,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        GlassCard(
+          variant: GlassCardVariant.light,
+          borderRadius: 20,
+          padding: const EdgeInsets.all(5),
+          child: Container(
+            height: 48,
+            width: 48,
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: AppShadows.emeraldGlow,
             ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: AppShadows.emeraldGlow,
-          ),
-          child: const Icon(
-            Icons.access_time_filled_rounded,
-            color: Colors.white,
-            size: 26,
+            alignment: Alignment.center,
+            child: const PhosphorIcon(
+              PhosphorIconsDuotone.clockCountdown,
+              color: Colors.white,
+              size: 26,
+              duotoneSecondaryOpacity: 0.35,
+            ),
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'SynTime',
-                style: TextStyle(
+                style: AppTypography.titleLarge().copyWith(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
                   letterSpacing: -0.5,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
                 'Smart Attendance App',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSoft,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTypography.caption(),
               ),
             ],
           ),
@@ -139,12 +116,14 @@ class AuthPageTitle extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? badgeText;
+  final PhosphorDuotoneIconData? badgeIcon;
 
   const AuthPageTitle({
     super.key,
     required this.title,
     required this.subtitle,
     this.badgeText,
+    this.badgeIcon,
   });
 
   @override
@@ -153,43 +132,24 @@ class AuthPageTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (badgeText != null) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 5,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Text(
-              badgeText!,
-              style: const TextStyle(
-                color: AppColors.primaryDark,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          StatusChip(
+            label: badgeText!,
+            icon: badgeIcon ?? PhosphorIconsDuotone.shieldCheck,
+            color: AppColors.primaryDark,
+            backgroundColor: AppColors.primaryLight,
           ),
           const SizedBox(height: 14),
         ],
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 26,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textDark,
-            letterSpacing: -0.5,
-          ),
+          style: AppTypography.headline().copyWith(fontSize: 26),
         ),
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: const TextStyle(
+          style: AppTypography.caption().copyWith(
             fontSize: 13,
             height: 1.5,
-            color: AppColors.textSoft,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -202,10 +162,12 @@ class AuthTextField extends StatelessWidget {
   final String label;
   final String hintText;
   final TextEditingController controller;
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
+  final PhosphorDuotoneIconData? labelIcon;
   final TextInputType? keyboardType;
   final bool obscureText;
   final Widget? suffixIcon;
+  final ValueChanged<String>? onChanged;
 
   const AuthTextField({
     super.key,
@@ -213,70 +175,86 @@ class AuthTextField extends StatelessWidget {
     required this.hintText,
     required this.controller,
     required this.icon,
+    this.labelIcon,
     this.keyboardType,
     this.obscureText = false,
     this.suffixIcon,
+    this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textDark,
-            fontWeight: FontWeight.w700,
-          ),
+    return InputField(
+      label: label,
+      hintText: hintText,
+      controller: controller,
+      labelIcon: labelIcon ?? icon,
+      prefixIcon: icon,
+      keyboardType: keyboardType,
+      obscureText: obscureText,
+      suffixIcon: suffixIcon,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class AuthInlineErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback? onDismiss;
+
+  const AuthInlineErrorBanner({
+    super.key,
+    required this.message,
+    this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.dangerSoft.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: AppColors.danger.withValues(alpha: 0.30),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          obscureText: obscureText,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textDark,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const PhosphorIcon(
+            PhosphorIconsDuotone.warningCircle,
+            color: AppColors.danger,
+            size: 20,
           ),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-            prefixIcon: Icon(
-              icon,
-              color: AppColors.primary,
-              size: 20,
-            ),
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: AppColors.background,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 15,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 1.5,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.caption(color: AppColors.danger).copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.35,
               ),
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
           ),
-        ),
-      ],
+          if (onDismiss != null) ...[
+            const SizedBox(width: 6),
+            InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: onDismiss,
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: PhosphorIcon(
+                  PhosphorIconsDuotone.x,
+                  color: AppColors.danger,
+                  size: 16,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -284,61 +262,24 @@ class AuthTextField extends StatelessWidget {
 class PrimaryGradientButton extends StatelessWidget {
   final String text;
   final VoidCallback onPressed;
-  final IconData? icon;
+  final PhosphorDuotoneIconData? icon;
+  final bool isLoading;
 
   const PrimaryGradientButton({
     super.key,
     required this.text,
     required this.onPressed,
     this.icon,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 52,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.primaryBright,
-            AppColors.primaryDark,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        boxShadow: AppShadows.emeraldGlow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: onPressed,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  color: Colors.white,
-                  size: 19,
-                ),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                text,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return PrimaryButton(
+      label: text,
+      icon: icon,
+      isLoading: isLoading,
+      onPressed: onPressed,
     );
   }
 }
@@ -348,25 +289,7 @@ class AuthBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: () => Navigator.of(context).pop(),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border),
-          boxShadow: AppShadows.card,
-        ),
-        child: const Icon(
-          Icons.arrow_back_rounded,
-          color: AppColors.textDark,
-          size: 20,
-        ),
-      ),
-    );
+    return const AppGlassBackButton();
   }
 }
 
@@ -375,26 +298,22 @@ class AuthDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
-        Expanded(
+        const Expanded(
           child: Divider(
             color: AppColors.border,
             thickness: 1,
           ),
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Text(
             'or',
-            style: TextStyle(
-              color: AppColors.textSoft,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTypography.caption(),
           ),
         ),
-        Expanded(
+        const Expanded(
           child: Divider(
             color: AppColors.border,
             thickness: 1,
@@ -436,13 +355,9 @@ class SocialAuthButton extends StatelessWidget {
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 10),
-            const Text(
+            Text(
               'Continue with Google',
-              style: TextStyle(
-                color: AppColors.textDark,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTypography.bodyBold(),
             ),
           ],
         ),
@@ -452,7 +367,7 @@ class SocialAuthButton extends StatelessWidget {
 }
 
 class AuthIllustrationBadge extends StatelessWidget {
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
 
   const AuthIllustrationBadge({
     super.key,
@@ -462,20 +377,27 @@ class AuthIllustrationBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        width: 112,
-        height: 112,
-        decoration: BoxDecoration(
-          color: AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.16),
+      child: GlassCard(
+        variant: GlassCardVariant.light,
+        borderRadius: 34,
+        padding: const EdgeInsets.all(14),
+        child: Container(
+          width: 88,
+          height: 88,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.18),
+            ),
           ),
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.primaryDark,
-          size: 52,
+          alignment: Alignment.center,
+          child: PhosphorIcon(
+            icon,
+            color: AppColors.primaryDark,
+            size: 44,
+            duotoneSecondaryOpacity: 0.30,
+          ),
         ),
       ),
     );

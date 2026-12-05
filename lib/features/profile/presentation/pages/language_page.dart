@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/app_design_system.dart';
+import '../../../../shared/widgets/app_design_widgets.dart';
 import '../widgets/profile_setting_widgets.dart';
 
 class LanguagePage extends StatefulWidget {
@@ -45,7 +47,10 @@ class _LanguagePageState extends State<LanguagePage> {
     return ProfileSettingsScaffold(
       title: AppL10n.t(context, 'language'),
       children: [
-        ProfileSectionTitle(title: AppL10n.t(context, 'choose_language')),
+        ProfileSectionTitle(
+          title: AppL10n.t(context, 'choose_language'),
+          icon: PhosphorIconsDuotone.translate,
+        ),
         ProfileSectionCard(
           children: [
             RadioGroup<String>(
@@ -78,7 +83,8 @@ class _LanguagePageState extends State<LanguagePage> {
         const SizedBox(height: 20),
         ProfilePrimaryButton(
           label: AppL10n.t(context, 'save_language'),
-          icon: Icons.save_outlined,
+          icon: PhosphorIconsDuotone.floppyDisk,
+          isLoading: _isSaving,
           onTap: _saveLanguage,
         ),
       ],
@@ -115,15 +121,14 @@ class _LanguageOption extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 19,
+            IconChip(
+              icon: PhosphorIconsDuotone.globe,
+              color: isSelected ? Colors.white : AppColors.primaryDark,
               backgroundColor:
                   isSelected ? AppColors.primary : AppColors.primaryLight,
-              child: Icon(
-                Icons.language_rounded,
-                color: isSelected ? Colors.white : AppColors.primary,
-                size: 19,
-              ),
+              size: 40,
+              iconSize: 20,
+              borderRadius: 13,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -132,19 +137,13 @@ class _LanguageOption extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textDark,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: AppTypography.bodyBold(),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSoft,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.caption().copyWith(
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
