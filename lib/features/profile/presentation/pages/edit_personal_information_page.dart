@@ -237,13 +237,11 @@ class _EditPersonalInformationPageState
                   _ProfileInputField(
                     controller:
                     _phoneController,
-                    label: 'Phone',
+                    label: 'Phone (Optional)',
                     icon:
                     Icons.phone_outlined,
                     keyboardType:
                     TextInputType.phone,
-                    validator:
-                    _requiredValidator,
                   ),
 
                   const SizedBox(height: 14),
@@ -302,7 +300,8 @@ class _EditPersonalInformationPageState
       return 'Email is required';
     }
 
-    if (!value.contains('@')) {
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    if (!emailRegex.hasMatch(value.trim())) {
       return 'Email is not valid';
     }
 
@@ -409,6 +408,7 @@ class _EditPersonalInformationPageState
       case 'contract':
         return 'Contract';
 
+      case 'intern':
       case 'internship':
         return 'Internship';
 

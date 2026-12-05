@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../widgets/profile_setting_widgets.dart';
 
 class LanguagePage extends StatefulWidget {
@@ -11,35 +12,63 @@ class LanguagePage extends StatefulWidget {
 }
 
 class _LanguagePageState extends State<LanguagePage> {
-  String selectedLanguage = 'English';
+  late String _selectedCode;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCode = AppLanguageController.currentCode.value;
+  }
+
+  Future<void> _saveLanguage() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await AppLanguageController.setLanguage(_selectedCode);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppL10n.t(context, 'language_saved')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return ProfileSettingsScaffold(
-      title: 'Language',
+      title: AppL10n.t(context, 'language'),
       children: [
-        const ProfileSectionTitle(title: 'Choose Language'),
+        ProfileSectionTitle(title: AppL10n.t(context, 'choose_language')),
         ProfileSectionCard(
           children: [
             RadioGroup<String>(
-              groupValue: selectedLanguage,
+              groupValue: _selectedCode,
               onChanged: _changeLanguage,
               child: Column(
                 children: [
                   _LanguageOption(
                     title: 'English',
                     subtitle: 'Use English as application language',
-                    value: 'English',
-                    isSelected: selectedLanguage == 'English',
-                    onTap: () => _changeLanguage('English'),
+                    value: AppLanguageController.english,
+                    isSelected: _selectedCode == AppLanguageController.english,
+                    onTap: () => _changeLanguage(AppLanguageController.english),
                   ),
                   const Divider(height: 1),
                   _LanguageOption(
                     title: 'Bahasa Indonesia',
                     subtitle: 'Gunakan Bahasa Indonesia pada aplikasi',
-                    value: 'Bahasa Indonesia',
-                    isSelected: selectedLanguage == 'Bahasa Indonesia',
-                    onTap: () => _changeLanguage('Bahasa Indonesia'),
+                    value: AppLanguageController.indonesian,
+                    isSelected:
+                        _selectedCode == AppLanguageController.indonesian,
+                    onTap: () =>
+                        _changeLanguage(AppLanguageController.indonesian),
                   ),
                 ],
               ),
@@ -48,16 +77,9 @@ class _LanguagePageState extends State<LanguagePage> {
         ),
         const SizedBox(height: 20),
         ProfilePrimaryButton(
-          label: 'Save Language',
+          label: AppL10n.t(context, 'save_language'),
           icon: Icons.save_outlined,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Language changed to $selectedLanguage.'),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          },
+          onTap: _saveLanguage,
         ),
       ],
     );
@@ -65,7 +87,7 @@ class _LanguagePageState extends State<LanguagePage> {
 
   void _changeLanguage(String? value) {
     if (value == null) return;
-    setState(() => selectedLanguage = value);
+    setState(() => _selectedCode = value);
   }
 }
 

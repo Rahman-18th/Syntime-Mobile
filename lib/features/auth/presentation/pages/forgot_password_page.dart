@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -11,7 +12,10 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+  static const AuthRepository _repository = AuthRepository();
+
   final TextEditingController emailController = TextEditingController();
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -19,18 +23,62 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  void _sendCode() {
-    if (emailController.text.trim().isEmpty) {
+  Future<void> _sendCode() async {
+    if (isLoading) return;
+
+    final email = emailController.text.trim();
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+    if (email.isEmpty || !emailRegex.hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter your email address.'),
+          content: Text('Please enter a valid email address.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
       return;
     }
 
-    Navigator.of(context).pushNamed(AppRoutes.otpVerification);
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final message = await _repository.requestPasswordResetOtp(
+        email: email,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.otpVerification,
+        arguments: email,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.toString().replaceFirst('Exception: ', ''),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -39,6 +87,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const AuthBackButton(),
+          const SizedBox(height: 20),
           const AuthIllustrationBadge(
             icon: Icons.lock_reset_rounded,
           ),
@@ -52,7 +102,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   badgeText: 'Account Recovery',
                   title: 'Forgot password',
                   subtitle:
-                      'Enter your email address and we will send a verification code to reset your password.',
+                      'Enter your email address and we will send a 6-digit verification code to reset your password.',
                 ),
                 const SizedBox(height: 28),
 
@@ -66,9 +116,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 const SizedBox(height: 24),
 
                 PrimaryGradientButton(
-                  text: 'Send Code',
+                  text: isLoading ? 'Sending...' : 'Send Code',
                   icon: Icons.mark_email_read_rounded,
-                  onPressed: _sendCode,
+                  onPressed: () {
+                    if (!isLoading) {
+                      _sendCode();
+                    }
+                  },
                 ),
               ],
             ),

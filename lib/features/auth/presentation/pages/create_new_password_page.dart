@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
 class CreateNewPasswordPage extends StatefulWidget {
@@ -12,12 +13,25 @@ class CreateNewPasswordPage extends StatefulWidget {
 }
 
 class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
+  static const AuthRepository _repository = AuthRepository();
+
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
+  String _resetToken = '';
   bool isPasswordHidden = true;
   bool isConfirmPasswordHidden = true;
+  bool isLoading = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final arg = ModalRoute.of(context)?.settings.arguments;
+    if (arg is String && arg.trim().isNotEmpty) {
+      _resetToken = arg.trim();
+    }
+  }
 
   @override
   void dispose() {
@@ -26,39 +40,68 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
     super.dispose();
   }
 
-  void _updatePassword() {
-    if (passwordController.text.trim().isEmpty ||
-        confirmPasswordController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please complete all password fields.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+  Future<void> _updatePassword() async {
+    if (isLoading) return;
+
+    if (_resetToken.isEmpty) {
+      _showMessage('Reset session is invalid. Please request a new code.');
       return;
     }
 
-    if (passwordController.text.trim() !=
-        confirmPasswordController.text.trim()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password confirmation does not match.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    final newPassword = passwordController.text;
+    final confirmPassword = confirmPasswordController.text;
+
+    if (newPassword.isEmpty || confirmPassword.isEmpty) {
+      _showMessage('Please complete all password fields.');
       return;
     }
 
+    if (newPassword.length < 8) {
+      _showMessage('New password must be at least 8 characters.');
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      _showMessage('Password confirmation does not match.');
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      await _repository.resetPassword(
+        resetToken: _resetToken,
+        newPassword: newPassword,
+      );
+
+      if (!mounted) return;
+
+      _showMessage('Password updated successfully. Please sign in.');
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Password updated successfully.'),
+      SnackBar(
+        content: Text(message),
         behavior: SnackBarBehavior.floating,
       ),
-    );
-
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.login,
-      (route) => false,
     );
   }
 
@@ -132,9 +175,13 @@ class _CreateNewPasswordPageState extends State<CreateNewPasswordPage> {
                 const SizedBox(height: 24),
 
                 PrimaryGradientButton(
-                  text: 'Update Password',
+                  text: isLoading ? 'Updating...' : 'Update Password',
                   icon: Icons.check_circle_rounded,
-                  onPressed: _updatePassword,
+                  onPressed: () {
+                    if (!isLoading) {
+                      _updatePassword();
+                    }
+                  },
                 ),
               ],
             ),

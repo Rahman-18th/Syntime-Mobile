@@ -1,56 +1,27 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../../../../core/config/api_config.dart';
-import '../../../auth/data/sources/auth_local_source.dart';
+import '../../../../core/network/api_client.dart';
 import '../models/attendance_record_model.dart';
 
 class AttendanceRemoteSource {
-  final AuthLocalSource authLocalSource;
+  final ApiClient apiClient;
 
   const AttendanceRemoteSource({
-    this.authLocalSource = const AuthLocalSource(),
+    this.apiClient = const ApiClient(),
   });
 
   Future<List<AttendanceRecordModel>> getAttendanceRecords({
     int? month,
     int? year,
   }) async {
-    final token = await authLocalSource.getToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception(
-        'Authentication token not found',
-      );
-    }
-
-    final uri = Uri.parse(
-      '${ApiConfig.baseUrl}/attendances/my',
-    ).replace(
+    final body = await apiClient.get(
+      '/attendances/my',
       queryParameters: month != null && year != null
           ? {
               'month': month.toString(),
               'year': year.toString(),
             }
           : null,
+      defaultErrorMessage: 'Failed to load attendance records',
     );
-
-    final response = await http.get(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-
-    final Map<String, dynamic> body = jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ?? 'Failed to load attendance records',
-      );
-    }
 
     final data = body['data'] as List<dynamic>? ?? [];
 

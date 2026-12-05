@@ -11,9 +11,12 @@ class RequestRepository {
     const RequestRemoteSource(),
   });
 
-  Future<RequestSummaryModel>
-  getRequestSummary() {
-    return source.getRequestSummary();
+  Future<RequestSummaryModel> getRequestSummary({
+    List<RequestHistoryModel>? cachedHistory,
+  }) {
+    return source.getRequestSummary(
+      cachedHistory: cachedHistory,
+    );
   }
 
   List<String> getRequestTypes() {

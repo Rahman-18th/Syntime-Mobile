@@ -157,6 +157,9 @@ class AttendanceSummaryModel {
       case 'leave':
         return 'Leave';
 
+      case 'permission':
+        return 'Permission';
+
       case 'absent':
         return 'Absent';
 

@@ -132,6 +132,8 @@ class AttendanceRecordModel {
         return 'Late';
       case 'leave':
         return 'Leave';
+      case 'permission':
+        return 'Permission';
       case 'absent':
         return 'Absent';
       default:
@@ -147,6 +149,8 @@ class AttendanceRecordModel {
         return 'Late attendance recorded.';
       case 'Leave':
         return 'Approved leave.';
+      case 'Permission':
+        return 'Approved permission.';
       case 'Absent':
         return 'No attendance record found.';
       default:

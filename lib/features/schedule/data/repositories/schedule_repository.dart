@@ -1,14 +1,14 @@
 import '../models/schedule_model.dart';
-import '../sources/schedule_dummy_source.dart';
+import '../sources/schedule_remote_source.dart';
 
 class ScheduleRepository {
-  final ScheduleDummySource source;
+  final ScheduleRemoteSource source;
 
   const ScheduleRepository({
-    this.source = const ScheduleDummySource(),
+    this.source = const ScheduleRemoteSource(),
   });
 
-  ScheduleModel getTodaySchedule() {
-    return source.getTodaySchedule();
+  Future<ScheduleModel> getMySchedule() {
+    return source.getMySchedule();
   }
 }

@@ -1,54 +1,23 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../../../../core/config/api_config.dart';
-import '../../../auth/data/sources/auth_local_source.dart';
+import '../../../../core/network/api_client.dart';
 import '../models/profile_model.dart';
 
 class ProfileRemoteSource {
-  final AuthLocalSource authLocalSource;
+  final ApiClient apiClient;
 
   const ProfileRemoteSource({
-    this.authLocalSource =
-    const AuthLocalSource(),
+    this.apiClient = const ApiClient(),
   });
 
   Future<ProfileModel> getProfile() async {
-    final token =
-    await authLocalSource.getToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception(
-        'Authentication token not found',
-      );
-    }
-
-    final response = await http.get(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/profile/me',
-      ),
-      headers: {
-        'Authorization':
-        'Bearer $token',
-        'Content-Type':
-        'application/json',
-      },
+    final body = await apiClient.get(
+      '/profile/me',
+      defaultErrorMessage: 'Failed to load profile',
     );
 
-    final Map<String, dynamic> body =
-    jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ??
-            'Failed to load profile',
-      );
+    final data = body['data'] as Map<String, dynamic>?;
+    if (data == null) {
+      throw const ApiException('Invalid profile response from server.');
     }
-
-    final data =
-    body['data']
-    as Map<String, dynamic>;
 
     return ProfileModel.fromJson(data);
   }
@@ -58,45 +27,22 @@ class ProfileRemoteSource {
     required String email,
     required String phone,
   }) async {
-    final token =
-    await authLocalSource.getToken();
+    final trimmedPhone = phone.trim();
 
-    if (token == null || token.isEmpty) {
-      throw Exception(
-        'Authentication token not found',
-      );
-    }
-
-    final response = await http.patch(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/profile/me',
-      ),
-      headers: {
-        'Authorization':
-        'Bearer $token',
-        'Content-Type':
-        'application/json',
+    final body = await apiClient.patch(
+      '/profile/me',
+      defaultErrorMessage: 'Failed to update profile',
+      body: {
+        'name': name.trim(),
+        'email': email.trim().toLowerCase(),
+        'phone': trimmedPhone.isEmpty ? null : trimmedPhone,
       },
-      body: jsonEncode({
-        'name': name,
-        'email': email,
-        'phone': phone,
-      }),
     );
 
-    final Map<String, dynamic> body =
-    jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        body['message'] ??
-            'Failed to update profile',
-      );
+    final data = body['data'] as Map<String, dynamic>?;
+    if (data == null) {
+      throw const ApiException('Invalid profile response from server.');
     }
-
-    final data =
-    body['data']
-    as Map<String, dynamic>;
 
     return ProfileModel.fromJson(data);
   }

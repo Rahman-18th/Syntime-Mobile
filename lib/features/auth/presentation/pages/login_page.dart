@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/modern_auth_widgets.dart';
 
@@ -14,6 +15,8 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   static const AuthRepository _repository = AuthRepository();
+  // TODO: Re-enable Sign Up and Google Sign In once employee self-registration / OAuth are supported.
+  static const bool _enablePlaceholderAuthFlows = false;
 
   final TextEditingController emailController =
   TextEditingController();
@@ -117,17 +120,16 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AuthPageTitle(
+                AuthPageTitle(
                   badgeText: 'Employee Attendance',
-                  title: 'Welcome back',
-                  subtitle:
-                  'Sign in to manage your attendance, leave, and work schedule with SynTime.',
+                  title: AppL10n.t(context, 'welcome_back'),
+                  subtitle: AppL10n.t(context, 'welcome_sub'),
                 ),
                 const SizedBox(height: 28),
 
                 AuthTextField(
-                  label: 'Email Address',
-                  hintText: 'Enter your email',
+                  label: AppL10n.t(context, 'email_address'),
+                  hintText: AppL10n.t(context, 'enter_email'),
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
                   icon: Icons.email_outlined,
@@ -135,8 +137,8 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 16),
 
                 AuthTextField(
-                  label: 'Password',
-                  hintText: 'Enter your password',
+                  label: AppL10n.t(context, 'password'),
+                  hintText: AppL10n.t(context, 'enter_password'),
                   controller: passwordController,
                   icon: Icons.lock_outline_rounded,
                   obscureText: isPasswordHidden,
@@ -160,40 +162,43 @@ class _LoginPageState extends State<LoginPage> {
 
                 Row(
                   children: [
-                    SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: Checkbox(
-                        value: rememberMe,
-                        activeColor: AppColors.primary,
-                        side: const BorderSide(
-                          color: AppColors.border,
-                          width: 1.4,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                          BorderRadius.circular(6),
-                        ),
-                        onChanged: (value) {
-                          setState(() {
-                            rememberMe =
-                                value ?? false;
-                          });
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-
-                    const Expanded(
-                      child: Text(
-                        'Remember me',
-                        style: TextStyle(
-                          color: AppColors.textSoft,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                    // TODO: Wire Remember Me preference when session persistence options are added.
+                    if (_enablePlaceholderAuthFlows) ...[
+                      SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: Checkbox(
+                          value: rememberMe,
+                          activeColor: AppColors.primary,
+                          side: const BorderSide(
+                            color: AppColors.border,
+                            width: 1.4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                            BorderRadius.circular(6),
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              rememberMe =
+                                  value ?? false;
+                            });
+                          },
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Remember me',
+                          style: TextStyle(
+                            color: AppColors.textSoft,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ] else
+                      const Spacer(),
 
                     TextButton(
                       onPressed: () {
@@ -201,11 +206,11 @@ class _LoginPageState extends State<LoginPage> {
                           AppRoutes.forgotPassword,
                         );
                       },
-                      child: const Text(
-                        'Forgot?',
-                        style: TextStyle(
+                      child: Text(
+                        AppL10n.t(context, 'forgot_q'),
+                        style: const TextStyle(
                           color: AppColors.primaryDark,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -216,8 +221,8 @@ class _LoginPageState extends State<LoginPage> {
 
                 PrimaryGradientButton(
                   text: isLoading
-                      ? 'Signing In...'
-                      : 'Sign In',
+                      ? AppL10n.t(context, 'signing_in')
+                      : AppL10n.t(context, 'sign_in'),
                   icon: Icons.login_rounded,
                   onPressed: () {
                     if (!isLoading) {
@@ -226,32 +231,38 @@ class _LoginPageState extends State<LoginPage> {
                   },
                 ),
 
-                const SizedBox(height: 24),
-                const AuthDivider(),
-                const SizedBox(height: 18),
+                // TODO: Re-enable Google Sign In once OAuth flow is connected to backend.
+                if (_enablePlaceholderAuthFlows) ...[
+                  const SizedBox(height: 24),
+                  const AuthDivider(),
+                  const SizedBox(height: 18),
 
-                SocialAuthButton(
-                  onTap: () {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Google Sign In will be connected later.',
+                  SocialAuthButton(
+                    onTap: () {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Google Sign In will be connected later.',
+                          ),
+                          behavior:
+                          SnackBarBehavior.floating,
                         ),
-                        behavior:
-                        SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
           ),
 
           const SizedBox(height: 20),
           const _TermsAndPrivacyText(),
-          const SizedBox(height: 10),
-          const _SignUpPrompt(),
+          // TODO: Re-enable Sign Up prompt once HR self-registration policy allows it.
+          if (_enablePlaceholderAuthFlows) ...[
+            const SizedBox(height: 10),
+            const _SignUpPrompt(),
+          ],
         ],
       ),
     );

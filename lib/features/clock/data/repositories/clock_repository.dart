@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -56,9 +57,15 @@ class ClockRepository {
   }
 
   Future<String> getDeviceId() async {
-    final existing = await storage.read(key: _deviceIdKey);
-    if (existing != null && existing.trim().isNotEmpty) {
-      return existing;
+    try {
+      final existing = await storage.read(key: _deviceIdKey);
+      if (existing != null && existing.trim().isNotEmpty) {
+        return existing;
+      }
+    } catch (_) {
+      try {
+        await storage.deleteAll();
+      } catch (_) {}
     }
 
     final random = Random.secure();
@@ -68,7 +75,10 @@ class ClockRepository {
         .join();
     final generated = '${Platform.operatingSystem}-$hex';
 
-    await storage.write(key: _deviceIdKey, value: generated);
+    try {
+      await storage.write(key: _deviceIdKey, value: generated);
+    } catch (_) {}
+
     return generated;
   }
 
@@ -116,18 +126,37 @@ class ClockRepository {
       );
     }
 
-    const locationSettings =
-    LocationSettings(
-      accuracy:
-      LocationAccuracy.high,
+    const highAccuracySettings = LocationSettings(
+      accuracy: LocationAccuracy.high,
       distanceFilter: 0,
+      timeLimit: Duration(seconds: 12),
     );
 
-    return Geolocator
-        .getCurrentPosition(
-      locationSettings:
-      locationSettings,
-    );
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: highAccuracySettings,
+      );
+    } on TimeoutException {
+      const balancedSettings = LocationSettings(
+        accuracy: LocationAccuracy.medium,
+        distanceFilter: 0,
+        timeLimit: Duration(seconds: 6),
+      );
+
+      try {
+        return await Geolocator.getCurrentPosition(
+          locationSettings: balancedSettings,
+        );
+      } on TimeoutException {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) {
+          return lastKnown;
+        }
+        throw Exception(
+          'Unable to acquire GPS location. Make sure GPS is enabled and try again.',
+        );
+      }
+    }
   }
 
   double calculateDistanceMeters({

@@ -4,6 +4,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../widgets/modern_auth_widgets.dart';
 
+// TODO: Placeholder page hidden from LoginPage because employee accounts are provisioned by HR via Web Admin.
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 

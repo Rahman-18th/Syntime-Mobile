@@ -1,353 +1,54 @@
-# SynTime Mobile
+# SynTime Mobile (Smart Attendance)
 
-SynTime Mobile adalah aplikasi mobile berbasis Flutter untuk kebutuhan absensi karyawan. Aplikasi ini memiliki fitur utama seperti login, home dashboard, clock in/clock out berbasis lokasi, request/cuti/izin, riwayat attendance, notifikasi, payslip, dan profil karyawan.
-
-## Teknologi yang Digunakan
-
-Project ini menggunakan:
-
-* Flutter
-* Dart
-* Material Design
-* flutter_map
-* latlong2
-* geolocator
-* image_picker
-* file_picker
-
-## Persiapan Environment
-
-Sebelum menjalankan project, pastikan perangkat sudah terinstall:
-
-1. Git
-2. Flutter SDK
-3. VS Code atau Android Studio
-4. Android Studio SDK untuk menjalankan aplikasi Android
-5. Extension VS Code:
-
-   * Flutter
-   * Dart
-
-Cek instalasi Flutter:
-
-```bash
-flutter --version
-```
-
-Cek kelengkapan environment:
-
-```bash
-flutter doctor -v
-```
-
-Apabila muncul permintaan Android license, jalankan:
-
-```bash
-flutter doctor --android-licenses
-```
-
-Lalu tekan `y` sampai selesai.
-
-## Clone Repository
-
-Clone project dari GitHub:
-
-```bash
-git clone URL_REPOSITORY
-```
-
-Masuk ke folder project:
-
-```bash
-cd syntime-mobile
-```
-
-## Install Dependency
-
-Jalankan perintah berikut:
-
-```bash
-flutter pub get
-```
-
-## Menjalankan Project di Chrome
-
-Untuk menjalankan aplikasi di browser Chrome:
-
-```bash
-flutter run -d chrome
-```
-
-## Menjalankan Project di Android
-
-Aktifkan terlebih dahulu Developer Options dan USB Debugging pada HP Android.
-
-Cek device yang terhubung:
-
-```bash
-flutter devices
-```
-
-Jalankan aplikasi:
-
-```bash
-flutter run
-```
-
-Atau pilih device tertentu:
-
-```bash
-flutter run -d DEVICE_ID
-```
-
-## Build APK
-
-Untuk membuat APK release:
-
-```bash
-flutter clean
-flutter pub get
-flutter build apk --release --split-per-abi
-```
-
-Hasil build berada di folder:
-
-```text
-build/app/outputs/flutter-apk/
-```
-
-File APK yang umum digunakan untuk HP Android modern adalah:
-
-```text
-app-arm64-v8a-release.apk
-```
-
-Untuk mengganti nama file APK setelah build:
-
-```powershell
-Rename-Item "build\app\outputs\flutter-apk\app-arm64-v8a-release.apk" "SynTime.apk"
-```
-
-## Struktur Folder Utama
-
-```text
-lib/
-├── app/
-│   ├── app_router.dart
-│   └── app_routes.dart
-├── core/
-│   ├── constants/
-│   └── widgets/
-├── features/
-│   ├── auth/
-│   ├── home/
-│   ├── attendance/
-│   ├── clock/
-│   ├── request/
-│   ├── profile/
-│   ├── notification/
-│   ├── schedule/
-│   └── payslip/
-└── main.dart
-```
+Aplikasi mobile absensi karyawan berbasis **Flutter** yang terhubung langsung dengan backend REST API **SynTime Admin**.
 
 ## Fitur Utama
 
-### 1. Authentication
+- **Authentication & Password Recovery**:
+  - Validasi sesi saat startup (`SplashPage` -> `/api/auth/me`) dengan auto-clear sesi pada HTTP `401`.
+  - Login menggunakan akun karyawan yang dibuat HR di Web Admin (`Sign Up` dan `Google Sign In` disembunyikan pada rilis v1).
+  - **Forgot Password -> 6-Digit OTP -> Reset Password** terintegrasi dengan backend (`Nodemailer` / dev log fallback), timer kirim ulang 60 detik, masa berlaku 5 menit, dan pembatasan percobaan verifikasi.
+  - **Change Password** di menu **Profile -> Security** (`PIN/Biometric`, `Active Devices`, dan `Logout from All Devices` disembunyikan sementara untuk v2).
+- **Home & Jadwal Shift**:
+  - Ringkasan absensi harian & bulanan, pengumuman HR, notifikasi, dan halaman **Schedule Detail** yang mengambil shift hari ini serta jadwal mendatang dari `GET /api/schedules/my`.
+- **Clock In / Clock Out**:
+  - Verifikasi radius GPS kantor menggunakan `geolocator` + peta `flutter_map` (dengan deteksi lokasi palsu / `isMocked`), pengambilan selfie kamera, dan **Strict Device Binding** menggunakan ID perangkat di `FlutterSecureStorage`.
+- **Attendance & Payslip**:
+  - Riwayat absensi bulanan dengan filter (`All`, `This Month`, `Last Month`, `Custom`) dan status `Present`, `Late`, `Leave`, `Permission`, `Absent`.
+  - Slip gaji per bulan dengan pilihan riwayat bulan yang bisa langsung diklik.
+- **Request Management**:
+  - Pengajuan izin/cuti/koreksi beserta lampiran (`pdf`, `jpg`, `jpeg`, `png`, maks 5 MB) serta riwayat pengajuan.
+- **Notification Settings & Multi-Language**:
+  - Preferensi pengingat notifikasi tersimpan lokal di perangkat melalui `shared_preferences`.
+  - Dukungan bahasa **English** dan **Bahasa Indonesia** yang tersimpan persisten dan langsung diterapkan ke antarmuka utama.
 
-Berisi halaman login dan alur masuk aplikasi.
+---
 
-### 2. Home
+## Prasyarat & Menjalankan Aplikasi
 
-Menampilkan ringkasan kehadiran, quick action, jadwal, dan informasi singkat karyawan.
+1. Pastikan backend `SynTime-Admin/backend` sudah berjalan.
+2. Install dependensi Flutter:
+   ```bash
+   flutter pub get
+   ```
+3. Jalankan pada **Android Emulator** (default menggunakan `http://10.0.2.2:5000/api`):
+   ```bash
+   flutter run
+   ```
+4. Jalankan atau install ke **HP Android fisik** via USB Debugging pada jaringan Wi-Fi/LAN yang sama dengan PC backend (ganti `<IP_PC>` dengan IPv4 lokal PC Anda):
+   ```bash
+   flutter run --dart-define=API_BASE_URL=http://<IP_PC>:5000/api
+   ```
+   Atau build APK release / debug untuk dipasang langsung ke HP:
+   ```bash
+   flutter build apk --release --dart-define=API_BASE_URL=http://<IP_PC>:5000/api
+   ```
 
-### 3. Clock In / Clock Out
+---
 
-Fitur absensi berbasis lokasi dengan komponen:
-
-* deteksi lokasi user
-* radius kantor
-* map lokasi
-* selfie attendance
-* tombol Clock In dan Clock Out
-* status inside/outside office radius
-
-Map menggunakan `flutter_map` dengan tile provider CARTO agar tampilan lebih bersih.
-
-### 4. Request
-
-Fitur pengajuan request seperti izin, cuti, atau kebutuhan attendance correction.
-
-Komponen utama:
-
-* pilih tipe request
-* pilih tanggal mulai dan selesai
-* input alasan
-* upload attachment
-* submit request dummy
-* request history
-
-### 5. Attendance
-
-Menampilkan data riwayat absensi karyawan.
-
-### 6. Profile
-
-Menampilkan data profil karyawan dan menu pengaturan:
-
-* Personal Information
-* Notification
-* Security
-* Language
-
-Personal Information sudah memiliki halaman edit data sementara secara local state.
-
-### 7. Notification
-
-Menampilkan daftar notifikasi aplikasi.
-
-### 8. Payslip
-
-Menampilkan informasi slip gaji dummy.
-
-## Permission Android
-
-Project membutuhkan beberapa permission Android.
-
-File:
-
-```text
-android/app/src/main/AndroidManifest.xml
-```
-
-Permission yang digunakan:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-```
-
-Permission `INTERNET` digunakan agar map dapat mengambil tile dari internet.
-
-Permission `CAMERA` digunakan untuk selfie attendance.
-
-Permission lokasi digunakan untuk menghitung jarak user dari kantor.
-
-## Lokasi Kantor Dummy
-
-Lokasi kantor sementara disimpan pada:
-
-```text
-lib/features/clock/data/sources/clock_dummy_source.dart
-```
-
-Data lokasi saat ini:
-
-```dart
-officeName: 'PT. Sinergi Sistem Digital',
-officeAddress: 'PT. Sinergi Sistem Digital',
-officeLatitude: -7.524917,
-officeLongitude: 109.084139,
-allowedRadiusMeters: 150,
-```
-
-## Catatan Development
-
-Project saat ini masih menggunakan dummy data/local repository. Integrasi API backend dapat dilakukan pada layer repository masing-masing feature.
-
-Contoh struktur feature:
-
-```text
-features/
-└── clock/
-    ├── data/
-    │   ├── models/
-    │   ├── repositories/
-    │   └── sources/
-    └── presentation/
-        └── pages/
-```
-
-## Troubleshooting
-
-### Dependency belum terbaca
-
-Jalankan:
+## Verifikasi Kode
 
 ```bash
-flutter pub get
-```
-
-Apabila masih error di VS Code:
-
-1. Tekan `Ctrl + Shift + P`
-2. Pilih `Dart: Restart Analysis Server`
-
-### Map tidak tampil di APK
-
-Pastikan permission berikut ada di `AndroidManifest.xml`:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-```
-
-Lalu build ulang:
-
-```bash
-flutter clean
-flutter pub get
-flutter build apk --release --split-per-abi
-```
-
-### Hot Reload ditolak
-
-Jika mengubah `StatelessWidget` menjadi `StatefulWidget`, lakukan Hot Restart:
-
-```text
-R
-```
-
-Pada terminal Flutter, `R` besar berarti Hot Restart.
-
-### Build APK terlalu besar
-
-Gunakan split ABI:
-
-```bash
-flutter build apk --release --split-per-abi
-```
-
-Gunakan file:
-
-```text
-app-arm64-v8a-release.apk
-```
-
-untuk mayoritas HP Android modern.
-
-## Command Ringkas
-
-Clone dan setup:
-
-```bash
-git clone URL_REPOSITORY
-cd syntime-mobile
-flutter pub get
-flutter run -d chrome
-```
-
-Build APK:
-
-```bash
-flutter clean
-flutter pub get
-flutter build apk --release --split-per-abi
-```
-
-Rename APK:
-
-```powershell
-Rename-Item "build\app\outputs\flutter-apk\app-arm64-v8a-release.apk" "SynTime.apk"
+flutter analyze
+flutter test
 ```

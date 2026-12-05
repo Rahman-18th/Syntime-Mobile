@@ -94,6 +94,7 @@ _isLoading = false;
       case 'contract':
         return 'Contract';
 
+      case 'intern':
       case 'internship':
         return 'Internship';
 

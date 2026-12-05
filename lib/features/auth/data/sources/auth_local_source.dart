@@ -11,45 +11,72 @@ class AuthLocalSource {
     this.storage = const FlutterSecureStorage(),
   });
 
+  Future<void> _safeDeleteAll() async {
+    try {
+      await storage.deleteAll();
+    } catch (_) {}
+  }
+
+  Future<String?> _safeRead(String key) async {
+    try {
+      return await storage.read(key: key);
+    } catch (_) {
+      await _safeDeleteAll();
+      return null;
+    }
+  }
+
   Future<void> saveSession({
     required String token,
     required String userId,
     String? employeeId,
   }) async {
-    await storage.write(
-      key: _tokenKey,
-      value: token,
-    );
-
-    await storage.write(
-      key: _userIdKey,
-      value: userId,
-    );
-
-    if (employeeId != null) {
+    try {
       await storage.write(
-        key: _employeeIdKey,
-        value: employeeId,
+        key: _tokenKey,
+        value: token,
       );
+
+      await storage.write(
+        key: _userIdKey,
+        value: userId,
+      );
+
+      if (employeeId != null) {
+        await storage.write(
+          key: _employeeIdKey,
+          value: employeeId,
+        );
+      }
+    } catch (_) {
+      await _safeDeleteAll();
+      await storage.write(
+        key: _tokenKey,
+        value: token,
+      );
+      await storage.write(
+        key: _userIdKey,
+        value: userId,
+      );
+      if (employeeId != null) {
+        await storage.write(
+          key: _employeeIdKey,
+          value: employeeId,
+        );
+      }
     }
   }
 
   Future<String?> getToken() {
-    return storage.read(
-      key: _tokenKey,
-    );
+    return _safeRead(_tokenKey);
   }
 
   Future<String?> getUserId() {
-    return storage.read(
-      key: _userIdKey,
-    );
+    return _safeRead(_userIdKey);
   }
 
   Future<String?> getEmployeeId() {
-    return storage.read(
-      key: _employeeIdKey,
-    );
+    return _safeRead(_employeeIdKey);
   }
 
   Future<bool> hasSession() async {
@@ -60,16 +87,20 @@ class AuthLocalSource {
   }
 
   Future<void> clearSession() async {
-    await storage.delete(
-      key: _tokenKey,
-    );
+    try {
+      await storage.delete(
+        key: _tokenKey,
+      );
 
-    await storage.delete(
-      key: _userIdKey,
-    );
+      await storage.delete(
+        key: _userIdKey,
+      );
 
-    await storage.delete(
-      key: _employeeIdKey,
-    );
+      await storage.delete(
+        key: _employeeIdKey,
+      );
+    } catch (_) {
+      await _safeDeleteAll();
+    }
   }
 }

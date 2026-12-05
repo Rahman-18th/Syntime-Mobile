@@ -40,7 +40,55 @@ class AuthRepository {
     return localSource.hasSession();
   }
 
+  Future<bool> validateSession() async {
+    final hasToken = await localSource.hasSession();
+    if (!hasToken) {
+      return false;
+    }
+
+    await remoteSource.validateSession();
+    return true;
+  }
+
   Future<void> logout() {
     return localSource.clearSession();
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return remoteSource.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
+  Future<String> requestPasswordResetOtp({
+    required String email,
+  }) {
+    return remoteSource.requestPasswordResetOtp(
+      email: email,
+    );
+  }
+
+  Future<String> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) {
+    return remoteSource.verifyPasswordResetOtp(
+      email: email,
+      otp: otp,
+    );
+  }
+
+  Future<void> resetPassword({
+    required String resetToken,
+    required String newPassword,
+  }) {
+    return remoteSource.resetPassword(
+      resetToken: resetToken,
+      newPassword: newPassword,
+    );
   }
 }

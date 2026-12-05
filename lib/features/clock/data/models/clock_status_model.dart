@@ -11,8 +11,8 @@ class ClockStatusModel {
 
   final String officeName;
   final String officeAddress;
-  final double officeLatitude;
-  final double officeLongitude;
+  final double? officeLatitude;
+  final double? officeLongitude;
   final double allowedRadiusMeters;
 
   final bool hasCheckedIn;
@@ -37,6 +37,9 @@ class ClockStatusModel {
     required this.hasCheckedOut,
     this.attendanceRecordStatus,
   });
+
+  bool get hasOfficeLocation =>
+      officeLatitude != null && officeLongitude != null;
 
   factory ClockStatusModel.fromJson(
       Map<String, dynamic> json,
@@ -77,18 +80,12 @@ class ClockStatusModel {
       officeAddress:
       office['address']?.toString() ?? '-',
 
-      officeLatitude:
-      (office['latitude'] as num?)?.toDouble() ??
-          0,
+      officeLatitude: _parseNullableDouble(office['latitude']),
 
-      officeLongitude:
-      (office['longitude'] as num?)?.toDouble() ??
-          0,
+      officeLongitude: _parseNullableDouble(office['longitude']),
 
       allowedRadiusMeters:
-      (office['allowedRadiusMeters'] as num?)
-          ?.toDouble() ??
-          0,
+      _parseNullableDouble(office['allowedRadiusMeters']) ?? 0,
 
       hasCheckedIn:
       json['hasCheckedIn'] == true,
@@ -100,5 +97,11 @@ class ClockStatusModel {
       json['attendanceRecordStatus']
           ?.toString(),
     );
+  }
+
+  static double? _parseNullableDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString().trim());
   }
 }

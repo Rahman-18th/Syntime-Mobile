@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/app_bottom_nav.dart';
 import '../../attendance/presentation/pages/attendance_page.dart';
 import '../../clock/presentation/pages/clock_page.dart';
@@ -21,21 +22,14 @@ class _MainShellPageState
     extends State<MainShellPage> {
   int selectedIndex = 0;
 
-  late final List<Widget> _pages;
+  final ValueNotifier<int> _homeRefreshTrigger = ValueNotifier<int>(0);
+  final ValueNotifier<int> _attendanceRefreshTrigger = ValueNotifier<int>(0);
 
   @override
-  void initState() {
-    super.initState();
-
-    _pages = [
-      HomePage(
-        onOpenTab: _openTab,
-      ),
-      const AttendancePage(),
-      const ClockPage(),
-      const RequestPage(),
-      const ProfilePage(),
-    ];
+  void dispose() {
+    _homeRefreshTrigger.dispose();
+    _attendanceRefreshTrigger.dispose();
+    super.dispose();
   }
 
   void _openTab(int index) {
@@ -48,14 +42,45 @@ class _MainShellPageState
     });
   }
 
+  void _notifyAttendanceChanged() {
+    _homeRefreshTrigger.value++;
+    _attendanceRefreshTrigger.value++;
+  }
+
+  void _notifyRequestChanged() {
+    _homeRefreshTrigger.value++;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
           index: selectedIndex,
-          children: _pages,
+          children: [
+            HomePage(
+              onOpenTab: _openTab,
+              refreshTrigger: _homeRefreshTrigger,
+            ),
+            AttendancePage(
+              isActive: selectedIndex == 1,
+              refreshTrigger: _attendanceRefreshTrigger,
+            ),
+            ClockPage(
+              isActive: selectedIndex == 2,
+              onAttendanceChanged: _notifyAttendanceChanged,
+            ),
+            RequestPage(
+              isActive: selectedIndex == 3,
+              onRequestChanged: _notifyRequestChanged,
+            ),
+            ProfilePage(
+              isActive: selectedIndex == 4,
+            ),
+          ],
         ),
       ),
 

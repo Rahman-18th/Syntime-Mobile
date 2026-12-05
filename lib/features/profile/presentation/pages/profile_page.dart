@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_surface_card.dart';
 import '../../data/models/profile_model.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../../../app/app_routes.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final bool isActive;
+
+  const ProfilePage({
+    super.key,
+    this.isActive = true,
+  });
 
   @override
   State<ProfilePage> createState() =>
@@ -25,11 +32,24 @@ class _ProfilePageState
   ProfileModel? _profile;
   String? _errorMessage;
   bool _isLoading = true;
+  bool _hasLoadedInitial = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    if (widget.isActive) {
+      _hasLoadedInitial = true;
+      _loadProfile();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !_hasLoadedInitial) {
+      _hasLoadedInitial = true;
+      _loadProfile();
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -70,9 +90,9 @@ class _ProfilePageState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Logout'),
-          content: const Text(
-            'Are you sure you want to logout?',
+          title: Text(AppL10n.t(context, 'logout')),
+          content: Text(
+            AppL10n.t(context, 'logout_confirm'),
           ),
           actions: [
             TextButton(
@@ -80,14 +100,14 @@ class _ProfilePageState
                 Navigator.of(dialogContext)
                     .pop(false);
               },
-              child: const Text('Cancel'),
+              child: Text(AppL10n.t(context, 'cancel')),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext)
                     .pop(true);
               },
-              child: const Text('Logout'),
+              child: Text(AppL10n.t(context, 'logout')),
             ),
           ],
         );
@@ -112,9 +132,7 @@ class _ProfilePageState
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const AppPageLoadingView();
     }
 
     if (_errorMessage != null) {
@@ -147,7 +165,7 @@ class _ProfilePageState
               FilledButton(
                 onPressed: _loadProfile,
                 child:
-                const Text('Retry'),
+                Text(AppL10n.t(context, 'retry')),
               ),
             ],
           ),
@@ -157,14 +175,17 @@ class _ProfilePageState
 
     final profile = _profile!;
 
-    return SingleChildScrollView(
-      padding:
-      const EdgeInsets.fromLTRB(
-        12,
-        18,
-        12,
-        120,
-      ),
+    return RefreshIndicator(
+      onRefresh: _loadProfile,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding:
+        const EdgeInsets.fromLTRB(
+          12,
+          18,
+          12,
+          120,
+        ),
       child: Column(
         crossAxisAlignment:
         CrossAxisAlignment.start,
@@ -205,9 +226,9 @@ class _ProfilePageState
 
           const SizedBox(height: 18),
 
-          const Text(
-            'Settings',
-            style: TextStyle(
+          Text(
+            AppL10n.t(context, 'settings'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight:
               FontWeight.w900,
@@ -222,8 +243,8 @@ class _ProfilePageState
             items: [
               _ProfileMenuItemData(
                 icon: Icons.person_outline_rounded,
-                title: 'Personal Information',
-                subtitle: 'View and manage your personal data',
+                title: AppL10n.t(context, 'personal_info'),
+                subtitle: AppL10n.t(context, 'personal_info_sub'),
                 onTap: () async {
                   await Navigator.of(context).pushNamed(
                     AppRoutes.personalInformation,
@@ -236,8 +257,8 @@ class _ProfilePageState
               ),
               _ProfileMenuItemData(
                 icon: Icons.payments_outlined,
-                title: 'Payslip',
-                subtitle: 'View your salary and payslip history',
+                title: AppL10n.t(context, 'payslip'),
+                subtitle: AppL10n.t(context, 'payslip_sub'),
                 onTap: () {
                   Navigator.of(context).pushNamed(
                     AppRoutes.payslip,
@@ -246,8 +267,8 @@ class _ProfilePageState
               ),
               _ProfileMenuItemData(
                 icon: Icons.notifications_none_rounded,
-                title: 'Notifications',
-                subtitle: 'View your latest notifications',
+                title: AppL10n.t(context, 'notifications'),
+                subtitle: AppL10n.t(context, 'notifications_sub'),
                 onTap: () {
                   Navigator.of(context).pushNamed(
                     AppRoutes.notifications,
@@ -256,8 +277,8 @@ class _ProfilePageState
               ),
               _ProfileMenuItemData(
                 icon: Icons.notifications_active_outlined,
-                title: 'Notification Settings',
-                subtitle: 'Manage attendance reminder',
+                title: AppL10n.t(context, 'notification_settings'),
+                subtitle: AppL10n.t(context, 'notification_settings_sub'),
                 onTap: () {
                   Navigator.of(context).pushNamed(
                     AppRoutes.notificationSettings,
@@ -266,8 +287,8 @@ class _ProfilePageState
               ),
               _ProfileMenuItemData(
                 icon: Icons.lock_outline_rounded,
-                title: 'Security',
-                subtitle: 'Password and account security',
+                title: AppL10n.t(context, 'security'),
+                subtitle: AppL10n.t(context, 'security_sub'),
                 onTap: () {
                   Navigator.of(context).pushNamed(
                     AppRoutes.security,
@@ -276,12 +297,15 @@ class _ProfilePageState
               ),
               _ProfileMenuItemData(
                 icon: Icons.language_rounded,
-                title: 'Language',
-                subtitle: 'English',
-                onTap: () {
-                  Navigator.of(context).pushNamed(
+                title: AppL10n.t(context, 'language'),
+                subtitle: AppLanguageController.displayName,
+                onTap: () async {
+                  await Navigator.of(context).pushNamed(
                     AppRoutes.language,
                   );
+                  if (mounted) {
+                    setState(() {});
+                  }
                 },
               ),
             ],
@@ -294,13 +318,14 @@ class _ProfilePageState
           ),
         ],
       ),
+      ),
     );
   }
 
   String _formatWorkType(
       String value,
       ) {
-    switch (value) {
+    switch (value.toLowerCase()) {
       case 'full_time':
         return 'Full Time';
 
@@ -310,6 +335,7 @@ class _ProfilePageState
       case 'contract':
         return 'Contract';
 
+      case 'intern':
       case 'internship':
         return 'Internship';
 
@@ -324,10 +350,10 @@ class _PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Text(
-        'Profile',
-        style: TextStyle(
+        AppL10n.t(context, 'profile_title'),
+        style: const TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.w900,
           color: AppColors.textDark,
@@ -356,74 +382,72 @@ class _ProfileHeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF70A18D),
+            Color(0xFF0E885E),
             AppColors.primaryDark,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        boxShadow: AppShadows.emeraldGlow,
       ),
       child: Column(
         children: [
           Container(
-            width: 86,
-            height: 86,
+            width: 78,
+            height: 78,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: Colors.white.withValues(alpha: 0.16),
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.white,
-                width: 4,
+                color: Colors.white.withValues(alpha: 0.9),
+                width: 3,
               ),
             ),
             child: const Icon(
               Icons.person_rounded,
               color: Colors.white,
-              size: 52,
+              size: 44,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             name,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             position,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.84),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 8,
+              horizontal: 13,
+              vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(18),
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.22),
+              ),
             ),
             child: Text(
               employeeId,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -743,20 +767,23 @@ class _LogoutButton extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF1F2),
-          borderRadius: BorderRadius.circular(18),
+          color: AppColors.dangerSoft.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: AppColors.danger.withValues(alpha: 0.25),
+          ),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            const Icon(
               Icons.logout_rounded,
               color: AppColors.danger,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
-              'Logout',
-              style: TextStyle(
+              AppL10n.t(context, 'logout'),
+              style: const TextStyle(
                 color: AppColors.danger,
                 fontSize: 15,
                 fontWeight: FontWeight.w900,
@@ -786,13 +813,8 @@ class _ProfileMenuItemData {
 BoxDecoration _cardDecoration() {
   return BoxDecoration(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(12),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 16,
-        offset: const Offset(0, 8),
-      ),
-    ],
+    borderRadius: BorderRadius.circular(AppRadius.card),
+    border: Border.all(color: AppColors.border),
+    boxShadow: AppShadows.card,
   );
 }
